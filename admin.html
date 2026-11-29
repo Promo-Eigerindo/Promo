@@ -62,7 +62,7 @@ textarea.inp{min-height:80px;resize:vertical}
 .btn.warnb{color:var(--orange-2);border-color:#F3C3A8}
 .btn.warnb:hover{background:var(--orange-tint);border-color:var(--orange)}
 </style>
-<link rel="stylesheet" href="ppt.css?v=26">
+<link rel="stylesheet" href="ppt.css?v=27">
 </head>
 <body class="locked">
 
@@ -78,7 +78,7 @@ textarea.inp{min-height:80px;resize:vertical}
     <div class="err" id="aErr"></div>
     <button type="button" class="btn sm" id="aTest" style="margin-top:4px">Tes koneksi server</button>
     <div class="small muted" id="aTestOut" style="margin-top:8px;line-height:1.5"></div>
-    <div class="small muted" style="margin-top:10px">Versi halaman: 26</div>
+    <div class="small muted" style="margin-top:10px">Versi halaman: 27</div>
   </form>
 </div>
 
@@ -106,7 +106,7 @@ textarea.inp{min-height:80px;resize:vertical}
 <script src="icons.js?v=22"></script>
 <script src="parse.js?v=19"></script>
 <script src="slide.js?v=19"></script>
-<script src="matpom.js?v=26"></script>
+<script src="matpom.js?v=27"></script>
 <script src="artikel.js?v=21"></script>
 <script src="foto.js?v=18"></script>
 <script>
@@ -605,8 +605,8 @@ function viewMatpomA() {
   var L = A.data.matpom || [], h = '';
   if (A.mpEdit) h += mpForm();
   else h += '<div class="card"><div class="ph" style="margin:0 0 8px"><h2>Daftar monitoring</h2><button class="btn primary sm" data-mpnew>+ Buat monitoring</button></div>'
-    + (L.length ? '<div class="olist">' + L.map(function (c) {
-        return '<div class="r rw"><span class="av" style="background:' + (c.aktif ? '#E3F4F0;color:#13806F' : '#F1F5F9;color:#64748B') + '">' + MON[+c.month.slice(5) - 1] + '</span>'
+    + (L.length ? '<div class="olist">' + L.map(function (c, i) {
+        return (i === 0 || L[i - 1].month !== c.month ? '<h4 class="mp-amh">' + fmtMonth(c.month) + ' · ' + L.filter(function (y) { return y.month === c.month; }).length + ' monitoring</h4>' : '') + '<div class="r rw"><span class="av" style="background:' + (c.aktif ? '#E3F4F0;color:#13806F' : '#F1F5F9;color:#64748B') + '">' + MON[+c.month.slice(5) - 1] + '</span>'
           + '<span><b>' + esc(c.name) + (c.aktif ? '' : ' <span class="chip">ditutup</span>') + '</b><small>' + fmtMonth(c.month) + (c.deadline ? ' · batas lapor ' + esc(c.deadline) : '') + ' · ' + c.items.length + ' materi'
           + (c.folder ? ' · <a href="' + esc(c.folder) + '" target="_blank" rel="noopener">folder foto</a>' : '') + '</small></span>'
           + '<span class="t" style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn sm" data-mpopen="' + esc(c.id) + '">Rekap</button><button class="btn sm" data-mpedit="' + esc(c.id) + '">Ubah</button>'
