@@ -62,7 +62,7 @@ textarea.inp{min-height:80px;resize:vertical}
 .btn.warnb{color:var(--orange-2);border-color:#F3C3A8}
 .btn.warnb:hover{background:var(--orange-tint);border-color:var(--orange)}
 </style>
-<link rel="stylesheet" href="ppt.css?v=23">
+<link rel="stylesheet" href="ppt.css?v=25">
 </head>
 <body class="locked">
 
@@ -78,7 +78,7 @@ textarea.inp{min-height:80px;resize:vertical}
     <div class="err" id="aErr"></div>
     <button type="button" class="btn sm" id="aTest" style="margin-top:4px">Tes koneksi server</button>
     <div class="small muted" id="aTestOut" style="margin-top:8px;line-height:1.5"></div>
-    <div class="small muted" style="margin-top:10px">Versi halaman: 23</div>
+    <div class="small muted" style="margin-top:10px">Versi halaman: 25</div>
   </form>
 </div>
 
@@ -499,16 +499,17 @@ function viewToko() {
       + '<button class="btn" data-act="impCancel">Batalkan</button></div></div>';
   }
   var table = '<div class="card"><h2>Toko terdaftar (' + A.sites.length + ')</h2>'
-    + '<div class="row-act" style="margin:0 0 10px"><input class="inp" id="siteQ" type="search" placeholder="Cari No Site, nama, atau branch…" style="flex:1 1 220px;width:auto">'
-    + '<select class="inp" id="siteReg" style="width:auto"><option value="">Semua regional</option>' + regList.map(function (r) { return '<option>' + esc(r) + '</option>'; }).join('') + '</select>'
+    + '<div class="row-act" style="margin:0 0 10px"><input class="inp" id="siteQ" type="search" placeholder="Cari No Site, nama, atau branch…" style="flex:1 1 220px;width:auto" value="' + esc(A.siteQ || '') + '">'
+    + '<select class="inp" id="siteReg" style="width:auto"><option value="">Semua regional</option>' + regList.map(function (r) { return '<option' + (A.siteR === r ? ' selected' : '') + '>' + esc(r) + '</option>'; }).join('') + '</select>'
     + '<span class="small muted" id="siteCnt"></span></div>'
-    + '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>No Site</th><th>Nama toko</th><th>Branch</th><th>Regional</th><th></th></tr></thead><tbody id="siteBody">'
+    + '<div class="sbulk" id="siteBulk" hidden><b id="siteSelN">0 dipilih</b><button class="btn sm" data-sb="tutup">Tutup</button><button class="btn sm" data-sb="aktif">Aktifkan</button><button class="btn sm danger" data-sb="hapus">Hapus</button><button class="btn sm ghost" data-sb="batal">Batal pilih</button></div>'
+    + '<div class="tbl-wrap"><table class="tbl"><thead><tr><th class="ck"><input type="checkbox" id="siteAll" title="Pilih semua yang tampil" aria-label="Pilih semua yang tampil"></th><th>No Site</th><th>Nama toko</th><th>Branch</th><th>Regional</th><th></th></tr></thead><tbody id="siteBody">'
     + (A.sites.map(function (s) {
         var off = String(s.aktif).toLowerCase() === 'tidak';
-        return '<tr class="' + (off ? 'site-off' : '') + '" data-s="' + esc((s.code + ' ' + s.name + ' ' + s.area + ' ' + s.regional).toLowerCase()) + '" data-r="' + esc(s.regional) + '"><td><b>' + esc(s.code) + '</b>' + (off ? ' <span class="chip">tutup</span>' : '') + '</td><td>' + esc(s.name) + (s.ket ? '<div class="small muted">' + esc(s.ket) + '</div>' : '')
+        return '<tr class="' + (off ? 'site-off' : '') + '" data-s="' + esc((s.code + ' ' + s.name + ' ' + s.area + ' ' + s.regional).toLowerCase()) + '" data-r="' + esc(s.regional) + '"><td class="ck"><input type="checkbox" class="sck" value="' + esc(s.code) + '" aria-label="Pilih ' + esc(s.code) + '"></td><td><b>' + esc(s.code) + '</b>' + (off ? ' <span class="chip">tutup</span>' : '') + '</td><td>' + esc(s.name) + (s.ket ? '<div class="small muted">' + esc(s.ket) + '</div>' : '')
           + '</td><td class="small">' + esc(s.area) + '</td><td class="small">' + esc(s.regional) + '</td>'
           + '<td style="white-space:nowrap"><button class="btn sm" data-sakt="' + esc(s.code) + '" data-on="' + (off ? 1 : 0) + '">' + (off ? 'Aktifkan' : 'Tutup') + '</button> <button class="btn sm danger" data-sdel="' + esc(s.code) + '">Hapus</button></td></tr>';
-      }).join('') || '<tr><td colspan="5" class="muted" style="text-align:center;padding:22px">Belum ada toko. Unggah file Excel di atas.</td></tr>')
+      }).join('') || '<tr><td colspan="5" class="muted" style="text-align:center;padding:22px">Belum ada toko. Unggah file Excel di atas.</td></tr>').replace('colspan="5"', 'colspan="6"')
     + '</tbody></table></div></div>';
   var one = '<div class="card"><h2>Tambah 1 toko baru</h2><p class="lead">Toko baru langsung bisa masuk dengan No Site-nya dan ikut dihitung di monitoring materi.</p>'
     + '<div class="grid2"><label class="fl">No Site<input class="inp" id="s1c" inputmode="numeric" maxlength="8" placeholder="mis. 5190"></label><label class="fl">Nama toko<input class="inp" id="s1n" placeholder="EIGER Store …"></label>'
@@ -530,10 +531,43 @@ function filterSites() {
   $$('#siteBody tr[data-s]').forEach(function (tr) {
     tot++;
     var ok = (!q || tr.dataset.s.indexOf(q) >= 0) && (!r || tr.dataset.r === r);
-    tr.style.display = ok ? '' : 'none'; if (ok) n++;
+    tr.style.display = ok ? '' : 'none'; if (ok) n++; else { var cb = tr.querySelector('.sck'); if (cb) cb.checked = false; }   // yang tersembunyi tidak ikut terpilih
   });
   var c = $('#siteCnt'); if (c) c.textContent = (q || r) ? n + ' dari ' + tot + ' toko' : '';
+  A.siteQ = ($('#siteQ') || {}).value || ''; A.siteR = r; siteSel();
 }
+/* pilih banyak toko → tutup / aktifkan / hapus sekaligus */
+function siteChecked() { return $$('#siteBody .sck:checked').map(function (x) { return x.value; }); }
+function siteSel() {
+  var L = siteChecked(), bar = $('#siteBulk'), all = $('#siteAll'); if (!bar) return;
+  bar.hidden = !L.length; $('#siteSelN').textContent = L.length + ' toko dipilih';
+  var vis = $$('#siteBody tr[data-s]').filter(function (tr) { return tr.style.display !== 'none'; }).map(function (tr) { return tr.querySelector('.sck'); });
+  var on = vis.filter(function (x) { return x.checked; }).length;
+  if (all) { all.checked = vis.length > 0 && on === vis.length; all.indeterminate = on > 0 && on < vis.length; }
+}
+document.addEventListener('change', function (e) {
+  if (e.target.id === 'siteAll') {
+    $$('#siteBody tr[data-s]').forEach(function (tr) { if (tr.style.display !== 'none') tr.querySelector('.sck').checked = e.target.checked; });
+    siteSel(); return;
+  }
+  if (e.target.classList && e.target.classList.contains('sck')) siteSel();
+});
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('[data-sb]'); if (!b) return;
+  var L = siteChecked(), k = b.dataset.sb;
+  if (k === 'batal') { $$('#siteBody .sck').forEach(function (x) { x.checked = false; }); siteSel(); return; }
+  if (!L.length) return;
+  var daftar = L.slice(0, 12).join(', ') + (L.length > 12 ? ' … (+' + (L.length - 12) + ')' : '');
+  var tanya = k === 'hapus' ? 'HAPUS ' + L.length + ' toko dari daftar?\n' + daftar + '\n\nToko yang dihapus tidak bisa login dan hilang dari monitoring. Tidak bisa dibatalkan.'
+    : k === 'tutup' ? 'Tandai ' + L.length + ' toko sebagai TUTUP?\n' + daftar + '\n\n(Bisa diaktifkan lagi kapan saja.)' : 'Aktifkan lagi ' + L.length + ' toko?\n' + daftar;
+  if (!confirm(tanya)) return;
+  b.disabled = true;
+  var req = k === 'hapus' ? { a: 'siteDel', codes: L } : { a: 'siteAktif', codes: L, aktif: k === 'aktif' };
+  post(req).then(function (r) {
+    A.sites = r.sites; render(); filterSites();
+    toast(L.length + ' toko ' + (k === 'hapus' ? 'dihapus' : k === 'tutup' ? 'ditandai tutup' : 'diaktifkan') + '.');
+  }).catch(function (er) { b.disabled = false; toast('Gagal: ' + er.message, 6000); });
+});
 
 /* ------------------------------------------------------- tab: aktivitas */
 /* ------------------------------------------------ materi promo */
@@ -572,7 +606,7 @@ function viewMatpomA() {
   if (A.mpEdit) h += mpForm();
   else h += '<div class="card"><div class="ph" style="margin:0 0 8px"><h2>Daftar monitoring</h2><button class="btn primary sm" data-mpnew>+ Buat monitoring</button></div>'
     + (L.length ? '<div class="olist">' + L.map(function (c) {
-        return '<div class="r"><span class="av" style="background:' + (c.aktif ? '#E3F4F0;color:#13806F' : '#F1F5F9;color:#64748B') + '">' + MON[+c.month.slice(5) - 1] + '</span>'
+        return '<div class="r rw"><span class="av" style="background:' + (c.aktif ? '#E3F4F0;color:#13806F' : '#F1F5F9;color:#64748B') + '">' + MON[+c.month.slice(5) - 1] + '</span>'
           + '<span><b>' + esc(c.name) + (c.aktif ? '' : ' <span class="chip">ditutup</span>') + '</b><small>' + fmtMonth(c.month) + (c.deadline ? ' · batas lapor ' + esc(c.deadline) : '') + ' · ' + c.items.length + ' materi'
           + (c.folder ? ' · <a href="' + esc(c.folder) + '" target="_blank" rel="noopener">folder foto</a>' : '') + '</small></span>'
           + '<span class="t" style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn sm" data-mpopen="' + esc(c.id) + '">Rekap</button><button class="btn sm" data-mpedit="' + esc(c.id) + '">Ubah</button>'
@@ -623,7 +657,7 @@ function viewMateriA() {
     + '<p class="small muted" style="margin:6px 0 0">Pastikan akses folder Drive diatur "Siapa saja di Eigerindo yang memiliki link" atau "Siapa saja yang memiliki link", supaya toko bisa membuka.</p>'
     + '<div class="row" style="margin-top:12px;gap:8px;display:flex;flex-wrap:wrap"><button class="btn primary" data-act="matSave">' + (E ? 'Simpan perubahan' : 'Simpan link') + '</button>' + (E ? '<button class="btn" data-act="matCancel">Batal</button>' : '') + '</div></div>';
   h += '<div class="card"><h2>Link tersimpan</h2>' + (L.length ? '<div class="olist">' + L.map(function (x) {
-    return '<div class="r"><span class="av" style="background:#FEF3E2;color:#B45309">' + (/^\d{4}$/.test(x.key) ? x.key.slice(2) : MON[+x.key.slice(5) - 1]) + '</span>'
+    return '<div class="r rw"><span class="av" style="background:#FEF3E2;color:#B45309">' + (/^\d{4}$/.test(x.key) ? x.key.slice(2) : MON[+x.key.slice(5) - 1]) + '</span>'
       + '<span><b>' + esc(mLabelA(x.key)) + (x.label ? ' · ' + esc(x.label) : '') + '</b><small><a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.url.length > 60 ? x.url.slice(0, 57) + '…' : x.url) + '</a>' + (x.note ? ' · ' + esc(x.note) : '') + '</small></span>'
       + '<span class="t" style="display:flex;gap:6px"><button class="btn sm" data-matedit="' + esc(x.key) + '">Ubah</button><button class="btn sm warnb" data-matdel="' + esc(x.key) + '">Hapus</button></span></div>';
   }).join('') + '</div>' : '<div class="empty">Belum ada link materi.</div>') + '</div>';
@@ -911,12 +945,12 @@ document.addEventListener('click', function (e) {
   var sk = t.closest('[data-sakt]'); if (sk) {
     var on = sk.dataset.on === '1';
     if (!confirm((on ? 'Aktifkan lagi' : 'Tutup') + ' No Site ' + sk.dataset.sakt + '?' + (on ? '' : '\nToko tutup tidak bisa login dan tidak dihitung di monitoring materi.'))) return;
-    post({ a: 'siteAktif', code: sk.dataset.sakt, aktif: on }).then(function (r) { A.sites = r.sites; render(); toast(on ? 'Toko diaktifkan.' : 'Toko ditandai tutup.'); }).catch(function (er) { toast('Gagal: ' + er.message); });
+    post({ a: 'siteAktif', code: sk.dataset.sakt, aktif: on }).then(function (r) { A.sites = r.sites; render(); filterSites(); toast(on ? 'Toko diaktifkan.' : 'Toko ditandai tutup.'); }).catch(function (er) { toast('Gagal: ' + er.message); });
     return;
   }
   var sd = t.closest('[data-sdel]'); if (sd) {
     if (!confirm('Hapus No Site ' + sd.dataset.sdel + ' dari daftar? Toko itu tidak bisa login lagi.')) return;
-    post({ a: 'siteDel', code: sd.dataset.sdel }).then(function (r) { A.sites = r.sites; render(); toast('Dihapus.'); }).catch(function (er) { toast('Gagal: ' + er.message); });
+    post({ a: 'siteDel', code: sd.dataset.sdel }).then(function (r) { A.sites = r.sites; render(); filterSites(); toast('Dihapus.'); }).catch(function (er) { toast('Gagal: ' + er.message); });
     return;
   }
 
