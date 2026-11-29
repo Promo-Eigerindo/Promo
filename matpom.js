@@ -152,20 +152,27 @@
         return a.i.done ? db.localeCompare(da) : da.localeCompare(db);
       }).map(function (x) { return x.c; });
   }
+  /* dikelompokkan per bulan: bulan yang masih ada promo belum dilapor di atas (batas terdekat dulu), lalu bulan yang sudah lengkap (terbaru dulu) */
   function storeList(el) {
-    var L = sortCamps(active()), nDone = 0, h = '<div class="mp-wrap"><div class="ph"><h2>Lapor pemasangan materi</h2><span class="sub" id="mpSum"></span></div>';
-    var need = L.filter(function (c) { var s = storeScore(c, MINE[c.id] || {}, MYST); return s.lapor < s.need; });
-    var done = L.filter(function (c) { return need.indexOf(c) < 0; });
+    var L = sortCamps(active()), isNeed = function (c) { var s = storeScore(c, MINE[c.id] || {}, MYST); return s.lapor < s.need; };
+    var need = L.filter(isNeed), M = {}, order = [];
     FIRST = need[0] ? need[0].id : '';
-    h += need.map(storeCard).join('');
+    L.forEach(function (c) { var k = c.month || '-'; if (!M[k]) { M[k] = []; order.push(k); } M[k].push(c); });
+    var firstDl = function (k) { var d = M[k].filter(isNeed).map(function (c) { return c.deadline || '9999'; }).sort()[0]; return d || null; };
+    order.sort(function (a, b) {
+      var da = firstDl(a), db = firstDl(b);
+      if (!!da !== !!db) return da ? -1 : 1;
+      return da ? da.localeCompare(db) : b.localeCompare(a);
+    });
+    var h = '<div class="mp-wrap"><div class="ph"><h2>Lapor pemasangan materi</h2><span class="sub">' + (need.length ? need.length + ' promo perlu dilapor' : 'semua sudah dilapor') + '</span></div>';
     if (!need.length) h += '<div class="mp-alldone">✓ Semua materi promo sudah dilaporkan. Terima kasih!</div>';
-    if (done.length) {
-      var showDone = OPEN._done != null ? OPEN._done : done.length <= 3;
-      h += '<button class="mp-dh" data-mpdone="1" aria-expanded="' + showDone + '"><span>Sudah lengkap (' + done.length + ')</span>' + svg('next') + '</button>'
-        + (showDone ? done.map(storeCard).join('') : '');
-    }
+    order.forEach(function (k, i) {
+      var list = M[k], n = list.filter(isNeed).length, open = OPEN['m:' + k] != null ? OPEN['m:' + k] : (n > 0 || (i === 0 && !need.length));
+      h += '<button class="mp-mh' + (n ? ' need' : '') + '" data-mpmonth="' + esc(k) + '" aria-expanded="' + open + '">' + svg('next')
+        + '<b>' + esc(fmtM(k) || 'Tanpa bulan') + '</b><span>' + list.length + ' promo · ' + (n ? '<i>' + n + ' perlu dilapor</i>' : '✓ lengkap') + '</span></button>';
+      if (open) h += '<div class="mp-mb">' + list.filter(isNeed).concat(list.filter(function (c) { return !isNeed(c); })).map(storeCard).join('') + '</div>';
+    });
     el.innerHTML = h + '</div>';
-    var sum = el.querySelector('#mpSum'); if (sum) sum.textContent = need.length ? need.length + ' promo perlu dilapor' : '';
     hydrateImgs(el);
   }
   function mountStore(el) {
@@ -208,9 +215,9 @@
     delete BUSY[key]; paintStore(cid);
   });
   document.addEventListener('click', async function (e) {
-    var tg = e.target.closest && e.target.closest('[data-mptog],[data-mpdone]');
-    if (tg && !e.target.closest('button:not([data-mpdone]),a,label,input,select')) {
-      if (tg.dataset.mpdone) { OPEN._done = tg.getAttribute('aria-expanded') !== 'true'; }
+    var tg = e.target.closest && e.target.closest('[data-mptog],[data-mpmonth]');
+    if (tg && !e.target.closest('button:not([data-mpmonth]),a,label,input,select')) {
+      if (tg.dataset.mpmonth) { OPEN['m:' + tg.dataset.mpmonth] = tg.getAttribute('aria-expanded') !== 'true'; }
       else { var id = tg.dataset.mptog, cur = tg.closest('.mp-c').classList.contains('open'); OPEN[id] = !cur; }
       document.querySelectorAll('[data-mpstore]').forEach(storeList); return;
     }
@@ -302,7 +309,8 @@
     };
     var N = T.nat, reasons = {};
     T.regs.forEach(function (G) { G.branches.forEach(function (B) { B.stores.forEach(function (s) { Object.keys(s.map).forEach(function (k) { var r = s.map[k]; if (r.status === 'no') reasons[r.reason] = (reasons[r.reason] || 0) + 1; }); }); }); });
-    var opts = camps().map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === c.id ? ' selected' : '') + '>' + esc(x.name) + ' · ' + fmtM(x.month) + (x.aktif ? '' : ' (ditutup)') + '</option>'; }).join('');
+    var byM = {}, mo = []; camps().forEach(function (x) { if (!byM[x.month]) { byM[x.month] = []; mo.push(x.month); } byM[x.month].push(x); });
+    var opts = mo.sort().reverse().map(function (m) { return '<optgroup label="' + esc(fmtM(m)) + '">' + byM[m].map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === c.id ? ' selected' : '') + '>' + esc(x.name) + (x.aktif ? '' : ' (ditutup)') + '</option>'; }).join('') + '</optgroup>'; }).join('');
     var h = '<div class="mp-mon">'
       + '<div class="mp-bar"><select class="inp" data-mpsel>' + opts + '</select>'
       + (!isSite ? '<button class="btn sm" data-mpexp>' + svg('download') + 'Export Excel</button>' + (R.folder ? '<a class="btn sm" href="' + esc(R.folder) + '" target="_blank" rel="noopener">' + svg('folder') + 'Folder foto</a>' : '') : '')
