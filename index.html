@@ -215,7 +215,7 @@ table.gt{border-collapse:separate;border-spacing:0;font-size:11px;width:100%;min
 .lvt td{padding:7px 10px;border-top:1px solid var(--line)}
 @media (min-width:960px){.ktiles{grid-template-columns:repeat(4,minmax(0,1fr))}.kt b{font-size:28px}}
 </style>
-<link rel="stylesheet" href="ppt.css?v=29">
+<link rel="stylesheet" href="ppt.css?v=31">
 </head>
 <body class="locked">
 
@@ -246,6 +246,7 @@ table.gt{border-collapse:separate;border-spacing:0;font-size:11px;width:100%;min
   <img class="logo" src="img/logo-white.png" alt="Eigerindo MPI">
   <span class="ttl" id="tbTitle"></span>
   <span class="sp"></span>
+  <button class="ibtn" id="tbShot" data-shot title="Screenshot halaman ini (untuk dikirim ke WA)" aria-label="Screenshot"></button>
   <button class="onl" id="tbOnline" title="Siapa yang sedang online"></button>
   <button class="ibtn" id="tbOut" title="Keluar"></button>
 </header>
@@ -256,9 +257,10 @@ table.gt{border-collapse:separate;border-spacing:0;font-size:11px;width:100%;min
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js"></script>
-<script src="icons.js?v=22"></script>
+<script src="icons.js?v=30"></script>
 <script src="slide.js?v=19"></script>
-<script src="matpom.js?v=29"></script>
+<script src="matpom.js?v=31"></script>
+<script src="shot.js?v=31"></script>
 <script src="artikel.js?v=21"></script>
 <script src="foto.js?v=18"></script>
 <script>
@@ -335,6 +337,7 @@ function api(a, extra) {
   Object.keys(extra || {}).forEach(function (k) { u.searchParams.set(k, extra[k]); });
   return fetchT(u.toString(), { redirect: 'follow' }, 45000).then(readJson).then(chk);
 }
+if (window.Shot) Shot.who = function () { return App.admin ? 'Admin · ' + (App.site.name || '') : App.ho ? 'HO · ' + (App.site.name || App.site.code || '') : (App.site.code || '') + ' · ' + (App.site.name || ''); };
 if (window.MP) MP.setup({ api: api, post: post, toast: toast,
   role: function () { return App.admin ? 'admin' : App.ho ? 'ho' : 'site'; },
   me: function () { return App.site || {}; },
@@ -519,7 +522,7 @@ function renderChrome() {
   $('#tbTitle').innerHTML = esc(TT[App.view] || 'Beranda') + '<small>' + (App.ho ? 'HO · ' + esc(App.site.name || '') : App.admin ? 'ADMIN · ' + esc(App.site.name || '') : esc(App.site.code + ' · ' + (App.site.name || ''))) + (App.month ? ' · Juknis ' + fmtMonth(App.month) : '') + '</small>';
   var onl = live + liveHO().length + (App.online || []).filter(function (o) { return o.kind === 'admin' && o.ago < 180 && !(App.admin && o.name === App.site.name); }).length;
   $('#tbOnline').innerHTML = '<span class="dot"></span>' + onl + ' online';
-  $('#tbOut').innerHTML = svg('out');
+  $('#tbOut').innerHTML = svg('out'); $('#tbShot').innerHTML = svg('camera');
 }
 
 /* ----------------------------------------------------------- render - */
