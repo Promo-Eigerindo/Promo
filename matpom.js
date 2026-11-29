@@ -7,7 +7,7 @@
    ===================================================================== */
 (function () {
   var C = null;                                   // konfigurasi dari halaman
-  var MYST = null, MINE = {}, MINE_AT = {}, REKAP = {}, IMG = {}, BUSY = {}, REASONS = [], PUB = true;
+  var OPEN = {}, FIRST = '', MYST = null, MINE = {}, MINE_AT = {}, REKAP = {}, IMG = {}, BUSY = {}, REASONS = [], PUB = true;
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var MONL = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -102,11 +102,15 @@
     var m = MINE[c.id] || {}, sc = storeScore(c, m, MYST), dl = daysTo(c.deadline), tot = sc.need;
     if (!tot) return '<section class="panel mp-c" data-mpc="' + esc(c.id) + '" hidden></section>';      // tidak ada materi untuk toko ini
     var dTxt = c.deadline ? 'Batas lapor ' + fmtD(c.deadline) + (dl == null ? '' : dl > 1 ? ' · ' + dl + ' hari lagi' : dl === 1 ? ' · besok' : dl === 0 ? ' · hari ini' : ' · lewat ' + (-dl) + ' hari') : 'Lapor setelah materi terpasang';
-    var done = sc.lapor === tot;
-    var h = '<section class="panel mp-c' + (done ? ' done' : '') + '" data-mpc="' + esc(c.id) + '">'
-      + '<div class="mp-h"><div><small class="' + (dl != null && dl <= 1 && !done ? 'late' : '') + '">' + esc(dTxt) + '</small><b>' + esc(c.name) + '</b>'
-      + (c.note ? '<p>' + esc(c.note) + '</p>' : '') + '</div>'
-      + '<div class="mp-ring" style="--p:' + (tot ? sc.lapor / tot * 100 : 0) + '"><span><b>' + sc.lapor + '/' + tot + '</b><small>dilapor</small></span></div></div>';
+    if (sc.lapor === tot && c.deadline) dTxt = 'Batas lapor ' + fmtD(c.deadline);      // sudah lengkap → tidak perlu hitung mundur
+    var done = sc.lapor === tot, open = OPEN[c.id] != null ? OPEN[c.id] : (!done && c.id === FIRST);     // hanya promo prioritas (belum lengkap, batas terdekat) yang terbuka; lainnya diringkas
+    var stat = done ? '<span class="mp-stat ok">✓ Lengkap' + (sc.no ? ' · ' + sc.no + ' tidak pasang' : '') + '</span>' : '<span class="mp-stat need">' + (tot - sc.lapor) + ' materi belum dilapor</span>';
+    var h = '<section class="panel mp-c' + (done ? ' done' : '') + (open ? ' open' : '') + '" data-mpc="' + esc(c.id) + '">'
+      + '<div class="mp-h" data-mptog="' + esc(c.id) + '" role="button" tabindex="0" aria-expanded="' + open + '"><div><small class="' + (dl != null && dl <= 1 && !done ? 'late' : '') + '">' + esc(dTxt) + '</small><b>' + esc(c.name) + '</b>'
+      + stat + (c.note && open ? '<p>' + esc(c.note) + '</p>' : '') + '</div>'
+      + '<div class="mp-ring" style="--p:' + (tot ? sc.lapor / tot * 100 : 0) + '"><span><b>' + sc.lapor + '/' + tot + '</b><small>dilapor</small></span></div>'
+      + '<span class="mp-chev">' + svg('next') + '</span></div>';
+    if (!open) return h + '</section>';
     groupsOf(c).forEach(function (g) {
       var L = itemsFor(c, MYST, g); if (!L.length) return;
       h += '<h4 class="mp-g">' + g + '</h4>' + L.map(function (it) { return itemRow(c, it, m[it.k]); }).join('');
@@ -132,16 +136,45 @@
     return h + '<small class="bad">✕ Tidak dipasang: ' + esc(row.reason) + (row.note ? ' — ' + esc(row.note) : '') + '</small><div class="mp-a">' + file + '<button class="btn sm" data-mpnoform="' + esc(key) + '">Ubah alasan</button></div></div></div>';
   }
   function paintStore(cid) {
+    if (OPEN[cid] == null) OPEN[cid] = true;                  // sedang diisi → tetap terbuka walau sudah lengkap
     document.querySelectorAll('[data-mpc="' + cid + '"]').forEach(function (el) {
       var c = camps().filter(function (x) { return x.id === cid; })[0]; if (c) { el.outerHTML = storeCard(c); }
     });
     hydrateImgs(); paintBanners();
   }
+  /* urutan: yang belum lengkap dulu (batas lapor terdekat di atas), lalu yang sudah lengkap */
+  function sortCamps(L) {
+    var info = function (c) { var s = storeScore(c, MINE[c.id] || {}, MYST); return { need: s.need, done: s.need > 0 && s.lapor === s.need }; };
+    return L.map(function (c) { return { c: c, i: info(c) }; }).filter(function (x) { return x.i.need > 0 || !MINE[x.c.id]; })
+      .sort(function (a, b) {
+        if (a.i.done !== b.i.done) return a.i.done ? 1 : -1;
+        var da = a.c.deadline || '9999', db = b.c.deadline || '9999';
+        return a.i.done ? db.localeCompare(da) : da.localeCompare(db);
+      }).map(function (x) { return x.c; });
+  }
+  function storeList(el) {
+    var L = sortCamps(active()), nDone = 0, h = '<div class="mp-wrap"><div class="ph"><h2>Lapor pemasangan materi</h2><span class="sub" id="mpSum"></span></div>';
+    var need = L.filter(function (c) { var s = storeScore(c, MINE[c.id] || {}, MYST); return s.lapor < s.need; });
+    var done = L.filter(function (c) { return need.indexOf(c) < 0; });
+    FIRST = need[0] ? need[0].id : '';
+    h += need.map(storeCard).join('');
+    if (!need.length) h += '<div class="mp-alldone">✓ Semua materi promo sudah dilaporkan. Terima kasih!</div>';
+    if (done.length) {
+      var showDone = OPEN._done != null ? OPEN._done : done.length <= 3;
+      h += '<button class="mp-dh" data-mpdone="1" aria-expanded="' + showDone + '"><span>Sudah lengkap (' + done.length + ')</span>' + svg('next') + '</button>'
+        + (showDone ? done.map(storeCard).join('') : '');
+    }
+    el.innerHTML = h + '</div>';
+    var sum = el.querySelector('#mpSum'); if (sum) sum.textContent = need.length ? need.length + ' promo perlu dilapor' : '';
+    hydrateImgs(el);
+  }
   function mountStore(el) {
     var L = active();
     if (!L.length) { el.innerHTML = ''; return; }
-    el.innerHTML = '<div class="mp-wrap"><div class="ph"><h2>Lapor pemasangan materi</h2></div>' + L.map(function (c) { return '<section class="panel mp-c" data-mpc="' + esc(c.id) + '"><span class="spin"></span>Memuat…</section>'; }).join('') + '</div>';
-    L.forEach(function (c) { loadMine(c.id).then(function () { paintStore(c.id); }).catch(function (e) { var x = el.querySelector('[data-mpc="' + c.id + '"]'); if (x) x.innerHTML = '<div class="empty">Gagal memuat: ' + esc(e.message || e) + '</div>'; }); });
+    el.innerHTML = '<div class="mp-wrap"><div class="ph"><h2>Lapor pemasangan materi</h2></div><section class="panel"><span class="spin"></span>Memuat…</section></div>';
+    Promise.all(L.map(function (c) { return loadMine(c.id).catch(function () {}); }))
+      .then(function () { storeList(el); paintBanners(); })
+      .catch(function (e) { el.innerHTML = '<div class="empty">Gagal memuat: ' + esc(e.message || e) + '</div>'; });
   }
   /* banner di beranda toko: masih ada materi yang belum dilapor */
   function paintBanners() {
@@ -175,6 +208,12 @@
     delete BUSY[key]; paintStore(cid);
   });
   document.addEventListener('click', async function (e) {
+    var tg = e.target.closest && e.target.closest('[data-mptog],[data-mpdone]');
+    if (tg && !e.target.closest('button:not([data-mpdone]),a,label,input,select')) {
+      if (tg.dataset.mpdone) { OPEN._done = tg.getAttribute('aria-expanded') !== 'true'; }
+      else { var id = tg.dataset.mptog, cur = tg.closest('.mp-c').classList.contains('open'); OPEN[id] = !cur; }
+      document.querySelectorAll('[data-mpstore]').forEach(storeList); return;
+    }
     var t = e.target.closest && e.target.closest('[data-mpnoform],[data-mpcancel],[data-mpnosave],[data-mpclear],[data-mpview],[data-mpgo],[data-mpmonopen]'); if (!t) return;
     var a = t.dataset;
     if (a.mpgo) { C.go('materi'); return; }
