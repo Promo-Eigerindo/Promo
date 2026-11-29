@@ -92,7 +92,7 @@
   function loadMine(cid, force) {
     if (!force && MINE[cid] && Date.now() - MINE_AT[cid] < 120000) return Promise.resolve(MINE[cid]);
     return C.api('mpMine', { cid: cid }).then(function (r) {
-      var m = {}; (r.rows || []).forEach(function (x) { m[x[1]] = { status: x[2], reason: x[3], note: x[4], file: x[5], at: x[6] }; });
+      var m = {}; (r.rows || []).forEach(function (x) { m[x[1]] = { status: x[2], reason: x[3], note: x[4], file: x[5], at: x[6], link: x[7] || '' }; });
       if (r.reasons) REASONS = r.reasons; PUB = r.pub !== false;
       if (r.st) MYST = r.st;
       MINE[cid] = m; MINE_AT[cid] = Date.now(); return m;
@@ -119,21 +119,37 @@
       + '<button class="btn sm" data-mpmonopen="' + esc(c.id) + '">Lihat rekap branch</button></div></section>';
     return h;
   }
+  function platform(u) {
+    var m = String(u || '').toLowerCase();
+    return /instagram\.com/.test(m) ? 'Instagram' : /tiktok\.com/.test(m) ? 'TikTok' : /youtu\.?be/.test(m) ? 'YouTube' : /facebook\.com|fb\.watch/.test(m) ? 'Facebook'
+      : /x\.com|twitter\.com/.test(m) ? 'X/Twitter' : /wa\.me|whatsapp/.test(m) ? 'WhatsApp' : /drive\.google/.test(m) ? 'Google Drive' : m.replace(/^https?:\/\/(www\.)?/, '').split('/')[0];
+  }
   function itemRow(c, it, row) {
-    var key = c.id + '|' + it.k, b = BUSY[key];
-    var file = '<label class="btn primary sm mp-cam">' + svg('image') + (row && row.status === 'ok' ? 'Ganti foto' : 'Terpasang · foto') + '<input type="file" accept="image/*" data-mpfile="' + esc(key) + '" hidden></label>';
+    var key = c.id + '|' + it.k, b = BUSY[key], bk = it.bukti || 'foto';
+    var okFoto = row && row.status === 'ok' && row.file, okLink = row && row.status === 'ok' && row.link;
+    var file = bk === 'link' ? '' : '<label class="btn primary sm mp-cam">' + svg('image') + (okFoto ? 'Ganti foto' : bk === 'bebas' ? 'Foto' : 'Terpasang · foto') + '<input type="file" accept="image/*" data-mpfile="' + esc(key) + '" hidden></label>';
+    var link = bk === 'foto' ? '' : '<button class="btn ' + (bk === 'link' ? 'primary ' : '') + 'sm mp-cam" data-mplinkform="' + esc(key) + '">' + svg('ext') + (okLink ? 'Ganti link' : bk === 'bebas' ? 'Link posting' : 'Terpasang · link posting') + '</button>';
+    var need = bk === 'link' ? 'link postingan (IG / TikTok / dll.)' : bk === 'bebas' ? 'foto atau link postingan' : 'foto';
     var h = '<div class="mp-i' + (row ? ' s-' + row.status : '') + '" data-mpi="' + esc(key) + '"><div class="mp-l"><b>' + esc(it.label) + '</b>';
     if (b && b.t === 'up') return h + '<small><span class="spin"></span>Mengirim foto (' + b.kb + ' KB, asli ' + b.orig + ' KB)…</small></div><div class="mp-th">' + imgTag('', 0, b.data) + '</div></div>';
+    if (b && b.t === 'link') {
+      return h + '</div><div class="mp-no">'
+        + '<input class="inp" type="url" inputmode="url" data-mpurl placeholder="Tempel link postingan, mis. https://www.instagram.com/p/…" value="' + esc(row && row.link || '') + '">'
+        + '<small class="muted">Buka postingan di aplikasi → Bagikan/Share → Salin link → tempel di sini.</small>'
+        + '<div class="mp-a"><button class="btn primary sm" data-mplinksave="' + esc(key) + '">Simpan link</button><button class="btn sm" data-mpcancel="' + esc(key) + '">Batal</button></div></div></div>';
+    }
     if (b && b.t === 'form') {
       return h + '</div><div class="mp-no">'
         + '<select class="inp" data-mpreason>' + '<option value="">— Pilih alasan tidak pasang —</option>' + REASONS.map(function (r) { return '<option' + (row && row.reason === r ? ' selected' : '') + '>' + esc(r) + '</option>'; }).join('') + '</select>'
         + '<input class="inp" data-mpnote maxlength="200" placeholder="Keterangan (wajib bila Lainnya)" value="' + esc(row && row.note || '') + '">'
         + '<div class="mp-a"><button class="btn primary sm" data-mpnosave="' + esc(key) + '">Simpan</button><button class="btn sm" data-mpcancel="' + esc(key) + '">Batal</button></div></div></div>';
     }
-    if (!row) return h + '<small class="muted">Belum dilaporkan</small></div><div class="mp-a">' + file + '<button class="btn sm" data-mpnoform="' + esc(key) + '">Tidak pasang</button></div></div>';
-    if (row.status === 'ok') return h + '<small class="ok">✓ Terpasang · ' + esc(fmtT(row.at)) + '</small><div class="mp-a">' + file + '<button class="btn sm ghost" data-mpclear="' + esc(key) + '">Batalkan</button></div></div>'
+    if (!row) return h + '<small class="muted">Belum dilaporkan · bukti: ' + need + '</small></div><div class="mp-a">' + file + link + '<button class="btn sm" data-mpnoform="' + esc(key) + '">Tidak pasang</button></div></div>';
+    if (okLink) return h + '<small class="ok">✓ Terpasang · ' + esc(fmtT(row.at)) + '</small><div class="mp-a">' + file + link + '<button class="btn sm ghost" data-mpclear="' + esc(key) + '">Batalkan</button></div></div>'
+      + '<a class="mp-lk" href="' + esc(row.link) + '" target="_blank" rel="noopener">' + svg('ext') + '<span><b>' + esc(platform(row.link)) + '</b><small>' + esc(row.link) + '</small></span></a></div>';
+    if (row.status === 'ok') return h + '<small class="ok">✓ Terpasang · ' + esc(fmtT(row.at)) + '</small><div class="mp-a">' + file + link + '<button class="btn sm ghost" data-mpclear="' + esc(key) + '">Batalkan</button></div></div>'
       + '<button class="mp-th" data-mpview="' + esc(row.file) + '" data-cap="' + esc(it.label) + '">' + imgTag(row.file, 0, row.local) + '</button></div>';
-    return h + '<small class="bad">✕ Tidak dipasang: ' + esc(row.reason) + (row.note ? ' — ' + esc(row.note) : '') + '</small><div class="mp-a">' + file + '<button class="btn sm" data-mpnoform="' + esc(key) + '">Ubah alasan</button></div></div></div>';
+    return h + '<small class="bad">✕ Tidak dipasang: ' + esc(row.reason) + (row.note ? ' — ' + esc(row.note) : '') + '</small><div class="mp-a">' + file + link + '<button class="btn sm" data-mpnoform="' + esc(key) + '">Ubah alasan</button></div></div></div>';
   }
   function paintStore(cid) {
     if (OPEN[cid] == null) OPEN[cid] = true;                  // sedang diisi → tetap terbuka walau sudah lengkap
@@ -221,12 +237,22 @@
       else { var id = tg.dataset.mptog, cur = tg.closest('.mp-c').classList.contains('open'); OPEN[id] = !cur; }
       document.querySelectorAll('[data-mpstore]').forEach(storeList); return;
     }
-    var t = e.target.closest && e.target.closest('[data-mpnoform],[data-mpcancel],[data-mpnosave],[data-mpclear],[data-mpview],[data-mpgo],[data-mpmonopen]'); if (!t) return;
+    var t = e.target.closest && e.target.closest('[data-mpnoform],[data-mpcancel],[data-mpnosave],[data-mpclear],[data-mpview],[data-mpgo],[data-mpmonopen],[data-mplinkform],[data-mplinksave]'); if (!t) return;
     var a = t.dataset;
     if (a.mpgo) { C.go('materi'); return; }
     if (a.mpmonopen) { C.openMonitor(a.mpmonopen); return; }
     if (a.mpview) { viewer(a.mpview, a.cap || ''); return; }
-    var key = a.mpnoform || a.mpcancel || a.mpnosave || a.mpclear, cid = key.split('|')[0], k = key.split('|')[1];
+    var key = a.mpnoform || a.mpcancel || a.mpnosave || a.mpclear || a.mplinkform || a.mplinksave, cid = key.split('|')[0], k = key.split('|')[1];
+    if (a.mplinkform) { BUSY[key] = { t: 'link' }; paintStore(cid); var u = document.querySelector('[data-mpi="' + key + '"] [data-mpurl]'); if (u) u.focus(); return; }
+    if (a.mplinksave) {
+      var bx = t.closest('.mp-i'), url = bx.querySelector('[data-mpurl]').value.trim();
+      var mm = url.match(/https?:\/\/\S+/i); url = mm ? mm[0] : url;                 // teks bagikan IG/TikTok sering berisi kalimat + link
+      if (!/^https?:\/\/[^\s]+\.[^\s]+/i.test(url)) { C.toast('Tempel link lengkap yang diawali https://'); bx.querySelector('[data-mpurl]').focus(); return; }
+      t.disabled = true;
+      try { await C.post({ a: 'mpLink', cid: cid, item: k, url: url }); MINE[cid][k] = { status: 'ok', link: url, file: '', at: new Date().toISOString() }; delete BUSY[key]; C.toast('Link tersimpan.'); }
+      catch (er) { t.disabled = false; C.toast('Gagal: ' + (er.message || er.code), 6000); return; }
+      paintStore(cid); return;
+    }
     if (a.mpnoform) { if (!REASONS.length) await loadMine(cid, true); BUSY[key] = { t: 'form' }; paintStore(cid); return; }
     if (a.mpcancel) { delete BUSY[key]; paintStore(cid); return; }
     if (a.mpnosave) {
@@ -262,7 +288,7 @@
     if (!force && REKAP[cid] && Date.now() - REKAP[cid].t < 60000) return Promise.resolve(REKAP[cid]);
     return C.api('mpRekap', { cid: cid }).then(function (r) {
       if (r.reasons) REASONS = r.reasons; PUB = r.pub !== false;
-      var by = {}; (r.rows || []).forEach(function (x) { (by[x[0]] = by[x[0]] || {})[x[1]] = { status: x[2], reason: x[3], note: x[4], file: x[5], at: x[6] }; });
+      var by = {}; (r.rows || []).forEach(function (x) { (by[x[0]] = by[x[0]] || {})[x[1]] = { status: x[2], reason: x[3], note: x[4], file: x[5], at: x[6], link: x[7] || '' }; });
       REKAP[cid] = { t: Date.now(), camp: r.camp, stores: r.stores || [], by: by, folder: r.folder || '' };
       return REKAP[cid];
     });
@@ -290,6 +316,7 @@
     var chips = itemsFor(c, s.st).map(function (it) {
       var r = s.map[it.k];
       if (!r) return '<span class="mp-ch r" title="' + esc(it.label) + ': belum lapor (tidak ada alasan)" data-mpwhy="' + esc(it.label + ': belum dilaporkan, tidak ada alasan') + '">✕</span>';
+      if (r.status === 'ok' && r.link) return '<a class="mp-ch g" href="' + esc(r.link) + '" target="_blank" rel="noopener" title="' + esc(it.label + ': ' + platform(r.link) + ' (buka posting)') + '">🔗</a>';
       if (r.status === 'ok') return '<button class="mp-ch g" data-mpview="' + esc(r.file) + '" data-cap="' + esc(s.code + ' ' + s.name + ' · ' + it.label) + '" title="' + esc(it.label) + ': terpasang">✓</button>';
       return '<span class="mp-ch a" title="' + esc(it.label + ': tidak pasang — ' + r.reason + (r.note ? ' — ' + r.note : '')) + '" data-mpwhy="' + esc(it.label + ': tidak pasang — ' + r.reason + (r.note ? ' (' + r.note + ')' : '')) + '">!</span>';
     }).join('');
@@ -337,7 +364,7 @@
     h += '</tbody></table></div>';
     var RK = Object.keys(reasons).sort(function (a, b) { return reasons[b] - reasons[a]; });
     if (RK.length) h += '<div class="mp-rs"><h4>Alasan tidak pasang</h4>' + RK.map(function (k) { return '<div><span>' + esc(k) + '</span><b>' + reasons[k] + '</b></div>'; }).join('') + '</div>';
-    h += '<p class="small muted mp-leg"><span class="mp-ch g">✓</span> terpasang (ketuk untuk lihat foto) <span class="mp-ch a">!</span> tidak pasang dengan alasan, tetap dihitung (ketuk untuk alasan) <span class="mp-ch r">✕</span> belum lapor / tanpa alasan</p></div>';
+    h += '<p class="small muted mp-leg"><span class="mp-ch g">✓</span> terpasang, foto <span class="mp-ch g">🔗</span> terpasang, link posting <span class="mp-ch a">!</span> tidak pasang dengan alasan, tetap dihitung (ketuk untuk alasan) <span class="mp-ch r">✕</span> belum lapor / tanpa alasan</p></div>';
     return h;
   }
   function mountMonitor(el, cid) {
@@ -419,9 +446,9 @@
     var nIt = IT.length, P0 = 5 + nIt, F0 = P0 + NG + 1;                        // kolom persen & foto
     d.columns = [{ width: 8 }, { width: 13 }, { width: 8 }, { width: 30 }].concat(IT.map(function () { return { width: 16 }; })).concat(GR.map(function () { return { width: 8 }; })).concat([{ width: 8 }]).concat(IT.map(function () { return { width: 11 }; }));
     d.addRow(['DETAIL PEMASANGAN PER TOKO · ' + c.name]).font = { bold: true, size: 13, color: { argb: NAVY } };
-    d.addRow(['Status: Terpasang (hijau) · Tidak pasang + alasan (kuning, tetap dihitung) · Belum lapor tanpa alasan (merah, mengurangi %). Kolom "Foto" berisi link ke Google Drive.   ·   ' + dt]).font = { size: 9, italic: true, color: { argb: 'FF64748B' } };
+    d.addRow(['Status: Terpasang (hijau) · Tidak pasang + alasan (kuning, tetap dihitung) · Belum lapor tanpa alasan (merah, mengurangi %). Kolom "Bukti" berisi link foto (Google Drive) atau link posting.   ·   ' + dt]).font = { size: 9, italic: true, color: { argb: 'FF64748B' } };
     d.addRow([]);
-    var g1 = ['', '', '', ''].concat(IT.map(function (x) { return String(x.grp).toUpperCase(); })).concat(GR.map(function () { return '%'; })).concat(['%']).concat(IT.map(function () { return 'FOTO'; }));
+    var g1 = ['', '', '', ''].concat(IT.map(function (x) { return String(x.grp).toUpperCase(); })).concat(GR.map(function () { return '%'; })).concat(['%']).concat(IT.map(function () { return 'BUKTI'; }));
     var r1 = d.addRow(g1); hdr(r1);
     var r2 = d.addRow(['REG', 'BRANCH', 'SITE', 'NAMA TOKO'].concat(IT.map(function (x) { return x.label.toUpperCase(); })).concat(GR.map(function (g) { return g.toUpperCase(); })).concat(['ACH']).concat(IT.map(function (x) { return x.label; }))); hdr(r2); r2.height = 30;
     d.addRow([]);
@@ -436,6 +463,7 @@
             var r = s.map[it.k], x = row.getCell(5 + j);
             if (!inScope(it, s.st)) { x.font = { size: 8.5, color: { argb: 'FF94A3B8' } }; return; }
             x.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: !r ? FILL.r : r.status === 'ok' ? FILL.g : FILL.a } };
+            if (r && r.status === 'ok' && r.link) { var ll = row.getCell(F0 + j); ll.value = { text: 'Buka posting', hyperlink: r.link }; ll.font = { size: 9, color: { argb: 'FF1155CC' }, underline: true }; }
             if (r && r.status === 'ok' && r.file) { var lk = row.getCell(F0 + j); lk.value = { text: 'Lihat foto', hyperlink: 'https://drive.google.com/file/d/' + r.file + '/view' }; lk.font = { size: 9, color: { argb: 'FF1155CC' }, underline: true }; }
           });
           GR.forEach(function (g, i) { pc(row.getCell(P0 + i), s.sc.g[g][1] ? ratio(s.sc.g[g]) : null); }); pc(row.getCell(P0 + NG), ratio(s.sc.all));
