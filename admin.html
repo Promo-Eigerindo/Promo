@@ -62,7 +62,7 @@ textarea.inp{min-height:80px;resize:vertical}
 .btn.warnb{color:var(--orange-2);border-color:#F3C3A8}
 .btn.warnb:hover{background:var(--orange-tint);border-color:var(--orange)}
 </style>
-<link rel="stylesheet" href="ppt.css?v=29">
+<link rel="stylesheet" href="ppt.css?v=30">
 </head>
 <body class="locked">
 
@@ -78,7 +78,7 @@ textarea.inp{min-height:80px;resize:vertical}
     <div class="err" id="aErr"></div>
     <button type="button" class="btn sm" id="aTest" style="margin-top:4px">Tes koneksi server</button>
     <div class="small muted" id="aTestOut" style="margin-top:8px;line-height:1.5"></div>
-    <div class="small muted" style="margin-top:10px">Versi halaman: 29</div>
+    <div class="small muted" style="margin-top:10px">Versi halaman: 30</div>
   </form>
 </div>
 
@@ -93,6 +93,7 @@ textarea.inp{min-height:80px;resize:vertical}
   <span class="ttl" id="tbTitle"></span>
   <span class="sp"></span>
   <button class="ibtn" id="reload" title="Muat ulang"></button>
+  <button class="ibtn" id="tbShot" data-shot title="Screenshot halaman ini (untuk dikirim ke WA)" aria-label="Screenshot"></button>
   <button class="onl" id="tbOnline" title="Toko & HO online"></button>
   <button class="ibtn" id="out" title="Keluar"></button>
 </header>
@@ -103,10 +104,11 @@ textarea.inp{min-height:80px;resize:vertical}
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js"></script>
-<script src="icons.js?v=22"></script>
+<script src="icons.js?v=30"></script>
 <script src="parse.js?v=19"></script>
 <script src="slide.js?v=19"></script>
-<script src="matpom.js?v=29"></script>
+<script src="matpom.js?v=30"></script>
+<script src="shot.js?v=30"></script>
 <script src="artikel.js?v=21"></script>
 <script src="foto.js?v=18"></script>
 <script>
@@ -179,6 +181,7 @@ function post(body) {
     .then(function (j) { if (j && j.error) throw Object.assign(new Error(j.message || j.error), { code: j.error }); return j; });
 }
 
+if (window.Shot) Shot.who = function () { return 'Admin · ' + ((A.me && A.me.name) || ''); };
 if (window.MP) MP.setup({ api: api, post: post, toast: toast, role: function () { return 'admin'; }, me: function () { return { code: 'ADMIN', name: (A.me && A.me.name) || 'Admin' }; },
   camps: function () { return (A.data && A.data.matpom) || []; }, go: function () {}, openMonitor: function (cid) { MP.openCamp(cid); goA('matpom'); } });
 if (window.SlideView) SlideView.fetch = function (ids) { return api('img', { ids: ids.join(',') }).then(function (r) { return r.imgs || {}; }); };
@@ -262,7 +265,7 @@ function renderChrome() {
   $('#sfoot').innerHTML = 'Admin<b>' + esc((A.me && A.me.name) || 'Admin') + '</b><button class="btn sm block" id="out2">Keluar</button>';
   $('#tbTitle').innerHTML = (A.tab === 'home' || !TITLES[A.tab] ? 'Beranda' : TITLES[A.tab][0]) + '<small>Admin · ' + esc((A.me && A.me.name) || '') + '</small>';
   $('#tbOnline').innerHTML = '<span class="dot"></span>' + live + ' online';
-  $('#out').innerHTML = svg('out');
+  $('#out').innerHTML = svg('out'); $('#tbShot').innerHTML = svg('camera');
   $('#reload').innerHTML = svg('refresh');
 }
 function render() {
