@@ -341,6 +341,7 @@
     var h = '<div class="mp-mon">'
       + '<div class="mp-bar"><select class="inp" data-mpsel>' + opts + '</select>'
       + (!isSite ? '<button class="btn sm" data-mpexp>' + svg('download') + 'Export Excel</button>' + (R.folder ? '<a class="btn sm" href="' + esc(R.folder) + '" target="_blank" rel="noopener">' + svg('folder') + 'Folder foto</a>' : '') : '')
+      + '<button class="btn sm" data-mpshot>' + svg('camera') + 'Screenshot</button>'
       + '<button class="btn sm ghost" data-mpref title="Muat ulang">' + svg('refresh') + '</button></div>'
       + '<div class="mp-kpi" style="--n:' + Math.min(6, T.groups.length + 3) + '"><div class="k t-' + tone(ratio(N.all)) + '"><small>Nasional (sudah lapor)</small><b>' + pct(ratio(N.all)) + '</b></div>'
       + T.groups.map(function (g) { var v = ratio(N.g[g]); return '<div class="k t-' + tone(v) + '"><small>' + esc(g) + '</small><b>' + pct(v) + '</b></div>'; }).join('')
@@ -484,6 +485,109 @@
     ln.href = URL.createObjectURL(bl); ln.download = fn; document.body.appendChild(ln); ln.click(); setTimeout(function () { URL.revokeObjectURL(ln.href); ln.remove(); }, 1500);
     C.toast('Tersimpan: ' + fn, 5000);
   }
+
+  /* ================================================= SCREENSHOT REKAP (pilih nasional / regional / branch / toko) */
+  var SH = { lvl: 'branch', reg: null, br: {}, open: {}, split: '', kurang: false, alasan: true };
+  function sumSc(list, GR) {
+    var t = { g: {}, all: [0, 0], n: 0, lapor: 0, full: 0 }; GR.forEach(function (g) { t.g[g] = [0, 0]; });
+    list.forEach(function (s) { GR.forEach(function (g) { t.g[g][0] += s.g[g][0]; t.g[g][1] += s.g[g][1]; }); t.all[0] += s.all[0]; t.all[1] += s.all[1]; t.n += s.n; t.lapor += s.lapor; t.full += s.full; });
+    return t;
+  }
+  function shotDlg() {
+    var R = REKAP[MON_ST.cid]; if (!R) return;
+    var T = build(R);
+    if (!SH.reg || SH.cid !== R.camp.id) { SH.cid = R.camp.id; SH.reg = {}; SH.br = {}; T.regs.forEach(function (G) { SH.reg[G.name] = true; G.branches.forEach(function (B) { SH.br[G.name + '|' + B.name] = true; }); }); }
+    var lv = [['nat', 'Nasional saja'], ['reg', 'Regional'], ['branch', 'Regional → Branch'], ['toko', 'Regional → Branch → Toko']];
+    var h = '<div class="mp-ovb mp-sd" role="dialog" aria-label="Screenshot rekap"><div class="mp-ovh"><span>' + svg('camera') + ' Screenshot rekap · ' + esc(R.camp.name) + '</span><button aria-label="Tutup" data-mpx>' + svg('x') + '</button></div><div class="mp-sdb">'
+      + '<h4>Tampilkan sampai</h4><div class="mp-lv">' + lv.map(function (x) { return '<label class="' + (SH.lvl === x[0] ? 'on' : '') + '"><input type="radio" name="mplv" value="' + x[0] + '"' + (SH.lvl === x[0] ? ' checked' : '') + '>' + x[1] + '</label>'; }).join('') + '</div>';
+    if (SH.lvl !== 'nat') {
+      h += '<h4>Pilih area <button class="lnk" data-shall="1">Semua</button> · <button class="lnk" data-shall="0">Kosongkan</button></h4><div class="mp-ar">'
+        + T.regs.map(function (G) {
+          var nb = G.branches.filter(function (B) { return SH.br[G.name + '|' + B.name]; }).length, op = SH.open[G.name];
+          return '<div class="mp-arg"><div class="mp-arr"><label><input type="checkbox" data-shreg="' + esc(G.name) + '"' + (SH.reg[G.name] ? ' checked' : '') + '><b>' + esc(G.name) + '</b><small>' + G.sc.n + ' toko</small></label>'
+            + (SH.lvl !== 'reg' ? '<button class="lnk" data-shop="' + esc(G.name) + '">' + nb + '/' + G.branches.length + ' branch ' + (op ? '▴' : '▾') + '</button>' : '') + '</div>'
+            + (op && SH.lvl !== 'reg' ? '<div class="mp-arb">' + G.branches.map(function (B) { var k = G.name + '|' + B.name; return '<label><input type="checkbox" data-shbr="' + esc(k) + '"' + (SH.br[k] ? ' checked' : '') + '>' + esc(B.name) + ' <small>' + B.sc.n + '</small></label>'; }).join('') + '</div>' : '') + '</div>';
+        }).join('') + '</div>';
+      h += '<h4>Pilihan</h4><div class="mp-op">'
+        + '<label class="mp-sel">Pisah gambar <select class="inp" data-shsplit><option value=""' + (!SH.split ? ' selected' : '') + '>Tidak, 1 gambar</option><option value="reg"' + (SH.split === 'reg' ? ' selected' : '') + '>1 gambar per regional</option>' + (SH.lvl === 'toko' ? '<option value="br"' + (SH.split === 'br' ? ' selected' : '') + '>1 gambar per branch (disarankan)</option>' : '') + '</select></label>'
+        + (SH.lvl === 'toko' ? '<label><input type="checkbox" data-shopt="kurang"' + (SH.kurang ? ' checked' : '') + '>Toko: hanya yang belum 100%</label>' : '')
+        + '<label><input type="checkbox" data-shopt="alasan"' + (SH.alasan ? ' checked' : '') + '>Sertakan ringkasan alasan tidak pasang</label></div>';
+    }
+    h += '</div><div class="mp-sdf"><button class="btn primary" data-shgo>' + svg('camera') + 'Buat screenshot</button></div></div>';
+    var ov = document.querySelector('.mp-ov[data-mpsd]');
+    if (!ov) { ov = document.createElement('div'); ov.className = 'mp-ov'; ov.setAttribute('data-mpsd', 1); document.body.appendChild(ov); ov.addEventListener('click', function (e) { if (e.target === ov || e.target.closest('[data-mpx]')) ov.remove(); }); }
+    ov.innerHTML = h;
+  }
+  function reportHtml(R, T, regs, opt) {
+    var c = R.camp, GR = T.groups, lvl = SH.lvl, all = regs.length === T.regs.length && regs.every(function (G) { return G.branches.length === G._all; });
+    var scope = lvl === 'nat' || all ? T.nat : sumSc(regs.map(function (G) { return sumSc(G.branches.map(function (B) { return B.sc; }), GR); }), GR);
+    var pc = function (v) { return '<td class="mp-p t-' + tone(v) + '"><span style="--w:' + (v == null ? 0 : Math.min(100, v * 100)) + '%">' + pct(v) + '</span></td>'; };
+    var cells = function (sc) { return GR.map(function (g) { return pc(sc.g[g][1] ? ratio(sc.g[g]) : null); }).join('') + pc(ratio(sc.all)); };
+    var row = function (cls, lab, sc) { return '<tr class="' + cls + '"><th>' + lab + '</th><td class="mp-n">' + sc.lapor + '/' + sc.n + '</td>' + cells(sc) + '</tr>'; };
+    var label = lvl === 'nat' || all ? 'Nasional' : regs.map(function (G) { return G.name + (G.branches.length < G._all ? ' (' + G.branches.map(function (B) { return B.name; }).join(', ') + ')' : ''); }).join(' · ');
+    var h = '<div class="mpr"><div class="mpr-t"><small>' + esc(fmtM(c.month)) + (c.deadline ? ' · batas lapor ' + esc(fmtD(c.deadline)) : '') + '</small><b>' + esc(c.name) + '</b><span>' + esc(label) + '</span></div>'
+      + '<div class="mp-kpi" style="--n:' + (GR.length + 2) + '"><div class="k t-' + tone(ratio(scope.all)) + '"><small>Sudah lapor</small><b>' + pct(ratio(scope.all)) + '</b></div>'
+      + GR.map(function (g) { var v = scope.g[g][1] ? ratio(scope.g[g]) : null; return '<div class="k t-' + tone(v) + '"><small>' + esc(g) + '</small><b>' + pct(v) + '</b></div>'; }).join('')
+      + '<div class="k"><small>Toko lapor</small><b>' + scope.lapor + '<span>/' + scope.n + '</span></b></div></div>';
+    h += '<table class="mp-t"><thead><tr><th>' + (lvl === 'toko' ? 'Regional / Branch / Toko' : lvl === 'branch' ? 'Regional / Branch' : 'Area') + '</th><th>Lapor</th>' + GR.map(function (g) { return '<th>' + esc(g) + '</th>'; }).join('') + '<th>ACH</th></tr></thead><tbody>';
+    h += row('nat', lvl === 'nat' || all ? 'NASIONAL' : 'TOTAL TERPILIH', scope);
+    if (lvl !== 'nat') regs.forEach(function (G) {
+      h += row('reg', esc(G.name), sumSc(G.branches.map(function (B) { return B.sc; }), GR));
+      if (lvl === 'reg') return;
+      G.branches.forEach(function (B) {
+        h += row('br', esc(B.name), B.sc);
+        if (lvl !== 'toko') return;
+        B.stores.filter(function (s) { return !SH.kurang || ratio(s.sc.all) < 1; }).forEach(function (s) {
+          var chips = itemsFor(c, s.st).map(function (it) { var r = s.map[it.k]; return !r ? '<span class="mp-ch r">✕</span>' : r.status === 'ok' ? '<span class="mp-ch g">' + (r.link ? '🔗' : '✓') + '</span>' : '<span class="mp-ch a">!</span>'; }).join('');
+          h += '<tr class="mp-st' + (s.sc.lapor ? '' : ' belum') + '"><th><b>' + esc(s.code) + '</b> ' + esc(String(s.name).replace(/^EIGER\s+/i, '')) + '<div class="mp-chs">' + chips + '</div></th><td class="mp-n">' + s.sc.lapor + '/' + s.sc.need + '</td>' + cells(s.sc) + '</tr>';
+        });
+      });
+    });
+    h += '</tbody></table>';
+    if (SH.alasan && lvl !== 'nat') {
+      var rs = {}; regs.forEach(function (G) { G.branches.forEach(function (B) { B.stores.forEach(function (s) { Object.keys(s.map).forEach(function (k) { var r = s.map[k]; if (r.status === 'no') rs[r.reason] = (rs[r.reason] || 0) + 1; }); }); }); });
+      var K = Object.keys(rs).sort(function (a, b) { return rs[b] - rs[a]; });
+      if (K.length) h += '<div class="mp-rs"><h4>Alasan tidak pasang</h4>' + K.map(function (k) { return '<div><span>' + esc(k) + '</span><b>' + rs[k] + '</b></div>'; }).join('') + '</div>';
+    }
+    h += '<p class="mp-leg"><span class="mp-ch g">✓</span> terpasang <span class="mp-ch a">!</span> tidak pasang + alasan <span class="mp-ch r">✕</span> belum lapor · % = sudah lapor ÷ materi wajib</p></div>';
+    return h;
+  }
+  async function shotGo(btn) {
+    var R = REKAP[MON_ST.cid], T = build(R);
+    var regs = T.regs.filter(function (G) { return SH.lvl === 'nat' || SH.reg[G.name]; }).map(function (G) {
+      return { name: G.name, _all: G.branches.length, branches: G.branches.filter(function (B) { return SH.lvl === 'nat' || SH.lvl === 'reg' || SH.br[G.name + '|' + B.name]; }) };
+    }).filter(function (G) { return G.branches.length; });
+    if (SH.lvl !== 'nat' && !regs.length) { C.toast('Pilih minimal 1 regional / branch.'); return; }
+    if (!window.Shot) { C.toast('Fitur screenshot belum dimuat.'); return; }
+    btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Menyiapkan…';
+    try {
+      var parts = SH.lvl === 'nat' || !SH.split ? [regs] : SH.split === 'reg' ? regs.map(function (G) { return [G]; })
+        : [].concat.apply([], regs.map(function (G) { return G.branches.map(function (B) { return [{ name: G.name, _all: G._all, branches: [B] }]; }); })), cvs = [];
+      if (parts.length > 30 && !confirm('Akan dibuat ' + parts.length + ' gambar. Lanjutkan?')) { btn.disabled = false; btn.innerHTML = svg('camera') + 'Buat screenshot'; return; }
+      for (var i = 0; i < parts.length; i++) cvs.push(await window.Shot.capture(null, { html: reportHtml(R, T, parts[i]), width: SH.lvl === 'toko' ? 860 : 760, title: 'Monitoring Pemasangan Materi Promo', sub: R.camp.name, who: window.Shot.who ? window.Shot.who() : '' }));
+      var ov = document.querySelector('.mp-ov[data-mpsd]'); if (ov) ov.remove();
+      window.Shot.done(await window.Shot.deliver(cvs, 'Monitoring_' + R.camp.name), cvs.length);
+    } catch (e) { C.toast(e.message || 'Screenshot gagal.', 6000); btn.disabled = false; btn.innerHTML = svg('camera') + 'Buat screenshot'; }
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('[data-mpshot],[data-shall],[data-shop],[data-shgo]'); if (!t) return;
+    if (t.dataset.mpshot != null) { shotDlg(); return; }
+    if (t.dataset.shgo != null) { shotGo(t); return; }
+    var T = build(REKAP[MON_ST.cid]);
+    if (t.dataset.shall != null) { var on = t.dataset.shall === '1'; T.regs.forEach(function (G) { SH.reg[G.name] = on; G.branches.forEach(function (B) { SH.br[G.name + '|' + B.name] = on; }); }); }
+    if (t.dataset.shop) SH.open[t.dataset.shop] = !SH.open[t.dataset.shop];
+    shotDlg();
+  });
+  document.addEventListener('change', function (e) {
+    var t = e.target; if (!t.closest || !t.closest('.mp-sd')) return;
+    var T = build(REKAP[MON_ST.cid]);
+    if (t.name === 'mplv') { SH.lvl = t.value; if (SH.lvl === 'toko' && !SH.split) SH.split = 'br'; if (SH.lvl !== 'toko' && SH.split === 'br') SH.split = ''; }
+    else if (t.dataset.shreg) { SH.reg[t.dataset.shreg] = t.checked; T.regs.forEach(function (G) { if (G.name === t.dataset.shreg) G.branches.forEach(function (B) { SH.br[G.name + '|' + B.name] = t.checked; }); }); }
+    else if (t.dataset.shbr) { SH.br[t.dataset.shbr] = t.checked; var rg = t.dataset.shbr.split('|')[0]; if (t.checked) SH.reg[rg] = true; else T.regs.forEach(function (G) { if (G.name === rg && !G.branches.some(function (B) { return SH.br[rg + '|' + B.name]; })) SH.reg[rg] = false; }); }
+    else if (t.dataset.shopt) SH[t.dataset.shopt] = t.checked;
+    else if (t.hasAttribute('data-shsplit')) SH.split = t.value;
+    shotDlg();
+  });
 
   /* ------------------------------------------------ pasang otomatis saat elemen muncul */
   function scan() {
