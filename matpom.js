@@ -80,7 +80,7 @@
     var r = { g: {}, all: [0, 0], lapor: 0, no: 0, need: 0 };
     groupsOf(c).forEach(function (g) { r.g[g] = [0, 0]; });
     itemsFor(c, st).forEach(function (it) {
-      var row = map && map[it.k], ok = row && row.status === 'ok' ? 1 : 0, g = it.grp || 'Offline';
+      var row = map && map[it.k], ok = row ? 1 : 0, g = it.grp || 'Offline';      // DONE = terpasang ATAU tidak pasang dengan alasan; yang dihitung kurang hanya yang tidak lapor
       r.g[g][1]++; r.g[g][0] += ok; r.all[1]++; r.all[0] += ok; r.need++; if (row) r.lapor++; if (row && row.status === 'no') r.no++;
     });
     return r;
@@ -289,9 +289,9 @@
   function storeLine(c, s, mine) {
     var chips = itemsFor(c, s.st).map(function (it) {
       var r = s.map[it.k];
-      if (!r) return '<span class="mp-ch n" title="' + esc(it.label) + ': belum lapor">–</span>';
+      if (!r) return '<span class="mp-ch r" title="' + esc(it.label) + ': belum lapor (tidak ada alasan)" data-mpwhy="' + esc(it.label + ': belum dilaporkan, tidak ada alasan') + '">✕</span>';
       if (r.status === 'ok') return '<button class="mp-ch g" data-mpview="' + esc(r.file) + '" data-cap="' + esc(s.code + ' ' + s.name + ' · ' + it.label) + '" title="' + esc(it.label) + ': terpasang">✓</button>';
-      return '<span class="mp-ch r" title="' + esc(it.label + ': ' + r.reason + (r.note ? ' — ' + r.note : '')) + '" data-mpwhy="' + esc(it.label + ': ' + r.reason + (r.note ? ' — ' + r.note : '')) + '">✕</span>';
+      return '<span class="mp-ch a" title="' + esc(it.label + ': tidak pasang — ' + r.reason + (r.note ? ' — ' + r.note : '')) + '" data-mpwhy="' + esc(it.label + ': tidak pasang — ' + r.reason + (r.note ? ' (' + r.note + ')' : '')) + '">!</span>';
     }).join('');
     var bm = role() === 'ho' || role() === 'admin';
     return '<tr class="mp-st' + (mine ? ' me' : '') + (s.sc.lapor ? '' : ' belum') + '"><th><b>' + esc(s.code) + '</b> ' + esc(String(s.name).replace(/^EIGER\s+/i, '')) + '<div class="mp-chs">' + chips
@@ -307,18 +307,19 @@
       if (f === 'tidak') return s.sc.no > 0;
       return true;
     };
-    var N = T.nat, reasons = {};
-    T.regs.forEach(function (G) { G.branches.forEach(function (B) { B.stores.forEach(function (s) { Object.keys(s.map).forEach(function (k) { var r = s.map[k]; if (r.status === 'no') reasons[r.reason] = (reasons[r.reason] || 0) + 1; }); }); }); });
+    var N = T.nat, reasons = {}, phys = { ok: 0, no: 0 };
+    T.regs.forEach(function (G) { G.branches.forEach(function (B) { B.stores.forEach(function (s) { Object.keys(s.map).forEach(function (k) { var r = s.map[k]; if (r.status === 'no') { reasons[r.reason] = (reasons[r.reason] || 0) + 1; phys.no++; } else phys.ok++; }); }); }); });
     var byM = {}, mo = []; camps().forEach(function (x) { if (!byM[x.month]) { byM[x.month] = []; mo.push(x.month); } byM[x.month].push(x); });
     var opts = mo.sort().reverse().map(function (m) { return '<optgroup label="' + esc(fmtM(m)) + '">' + byM[m].map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === c.id ? ' selected' : '') + '>' + esc(x.name) + (x.aktif ? '' : ' (ditutup)') + '</option>'; }).join('') + '</optgroup>'; }).join('');
     var h = '<div class="mp-mon">'
       + '<div class="mp-bar"><select class="inp" data-mpsel>' + opts + '</select>'
       + (!isSite ? '<button class="btn sm" data-mpexp>' + svg('download') + 'Export Excel</button>' + (R.folder ? '<a class="btn sm" href="' + esc(R.folder) + '" target="_blank" rel="noopener">' + svg('folder') + 'Folder foto</a>' : '') : '')
       + '<button class="btn sm ghost" data-mpref title="Muat ulang">' + svg('refresh') + '</button></div>'
-      + '<div class="mp-kpi" style="--n:' + Math.min(6, T.groups.length + 2) + '"><div class="k t-' + tone(ratio(N.all)) + '"><small>Pemasangan nasional</small><b>' + pct(ratio(N.all)) + '</b></div>'
+      + '<div class="mp-kpi" style="--n:' + Math.min(6, T.groups.length + 3) + '"><div class="k t-' + tone(ratio(N.all)) + '"><small>Nasional (sudah lapor)</small><b>' + pct(ratio(N.all)) + '</b></div>'
       + T.groups.map(function (g) { var v = ratio(N.g[g]); return '<div class="k t-' + tone(v) + '"><small>' + esc(g) + '</small><b>' + pct(v) + '</b></div>'; }).join('')
+      + '<div class="k"><small>Terpasang · tidak pasang</small><b>' + phys.ok + '<span> · ' + phys.no + '</span></b></div>'
       + '<div class="k"><small>Toko sudah lapor</small><b>' + N.lapor + '<span>/' + N.n + '</span></b></div></div>'
-      + '<p class="small muted" style="margin:6px 2px 10px">Materi: ' + (c.items || []).map(function (x) { return esc(x.label) + ' <i>(' + esc(x.grp) + (x.scope ? ' · khusus ' + esc(x.scope) : '') + ')</i>'; }).join(' · ') + (c.deadline ? ' · batas lapor ' + fmtD(c.deadline) : '') + '. Persentase = materi terpasang ÷ materi yang wajib.</p>'
+      + '<p class="small muted" style="margin:6px 2px 10px">Materi: ' + (c.items || []).map(function (x) { return esc(x.label) + ' <i>(' + esc(x.grp) + (x.scope ? ' · khusus ' + esc(x.scope) : '') + ')</i>'; }).join(' · ') + (c.deadline ? ' · batas lapor ' + fmtD(c.deadline) : '') + '. Persentase = materi yang <b>sudah dilapor</b> (terpasang atau tidak pasang + alasan) ÷ materi wajib. Yang mengurangi % hanya materi yang tidak dilapor sama sekali.</p>'
       + '<div class="mp-fl"><div class="seg">' + [['all', 'Semua'], ['belum', 'Belum lapor'], ['kurang', 'Belum 100%'], ['tidak', 'Ada yg tidak pasang']].map(function (x) { return '<button data-mpf="' + x[0] + '" class="' + (f === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>'
       + '<input class="inp" type="search" data-mpq placeholder="Cari No Site / nama toko" value="' + esc(MON_ST.q) + '"></div>'
       + '<div class="mp-tw"><table class="mp-t"><thead><tr><th>Regional / Branch / Toko</th><th>Lapor</th>' + T.groups.map(function (g) { return '<th><span class="lg">' + esc(g) + '</span><span class="sm">' + esc(shortG(g)) + '</span></th>'; }).join('') + '<th>ACH</th></tr></thead><tbody>'
@@ -336,7 +337,7 @@
     h += '</tbody></table></div>';
     var RK = Object.keys(reasons).sort(function (a, b) { return reasons[b] - reasons[a]; });
     if (RK.length) h += '<div class="mp-rs"><h4>Alasan tidak pasang</h4>' + RK.map(function (k) { return '<div><span>' + esc(k) + '</span><b>' + reasons[k] + '</b></div>'; }).join('') + '</div>';
-    h += '<p class="small muted mp-leg"><span class="mp-ch g">✓</span> terpasang (ketuk untuk lihat foto) <span class="mp-ch r">✕</span> tidak dipasang (ketuk untuk alasan) <span class="mp-ch n">–</span> belum lapor</p></div>';
+    h += '<p class="small muted mp-leg"><span class="mp-ch g">✓</span> terpasang (ketuk untuk lihat foto) <span class="mp-ch a">!</span> tidak pasang dengan alasan, tetap dihitung (ketuk untuk alasan) <span class="mp-ch r">✕</span> belum lapor / tanpa alasan</p></div>';
     return h;
   }
   function mountMonitor(el, cid) {
@@ -418,7 +419,7 @@
     var nIt = IT.length, P0 = 5 + nIt, F0 = P0 + NG + 1;                        // kolom persen & foto
     d.columns = [{ width: 8 }, { width: 13 }, { width: 8 }, { width: 30 }].concat(IT.map(function () { return { width: 16 }; })).concat(GR.map(function () { return { width: 8 }; })).concat([{ width: 8 }]).concat(IT.map(function () { return { width: 11 }; }));
     d.addRow(['DETAIL PEMASANGAN PER TOKO · ' + c.name]).font = { bold: true, size: 13, color: { argb: NAVY } };
-    d.addRow(['Status: Terpasang / Tidak dipasang (alasan) / Belum lapor. Kolom "Foto" berisi link ke Google Drive.   ·   ' + dt]).font = { size: 9, italic: true, color: { argb: 'FF64748B' } };
+    d.addRow(['Status: Terpasang (hijau) · Tidak pasang + alasan (kuning, tetap dihitung) · Belum lapor tanpa alasan (merah, mengurangi %). Kolom "Foto" berisi link ke Google Drive.   ·   ' + dt]).font = { size: 9, italic: true, color: { argb: 'FF64748B' } };
     d.addRow([]);
     var g1 = ['', '', '', ''].concat(IT.map(function (x) { return String(x.grp).toUpperCase(); })).concat(GR.map(function () { return '%'; })).concat(['%']).concat(IT.map(function () { return 'FOTO'; }));
     var r1 = d.addRow(g1); hdr(r1);
@@ -427,14 +428,14 @@
     T.regs.forEach(function (G) {
       G.branches.forEach(function (B) {
         B.stores.forEach(function (s) {
-          var vals = [G.name, B.name, s.code, s.name].concat(IT.map(function (it) { if (!inScope(it, s.st)) return 'Tidak wajib'; var r = s.map[it.k]; return !r ? 'Belum lapor' : r.status === 'ok' ? 'Terpasang' : 'Tidak: ' + r.reason + (r.note ? ' (' + r.note + ')' : ''); }));
+          var vals = [G.name, B.name, s.code, s.name].concat(IT.map(function (it) { if (!inScope(it, s.st)) return 'Tidak wajib'; var r = s.map[it.k]; return !r ? 'Belum lapor (tanpa alasan)' : r.status === 'ok' ? 'Terpasang' : 'Tidak pasang: ' + r.reason + (r.note ? ' (' + r.note + ')' : ''); }));
           var row = d.addRow(vals.concat(GR.map(function () { return null; })).concat([null]).concat(IT.map(function () { return ''; })));
           row.font = { size: 9 };
           row.eachCell({ includeEmpty: true }, function (x, n) { x.border = B4; x.alignment = { vertical: 'middle', wrapText: n > 4 && n <= 4 + nIt, horizontal: n === 3 ? 'center' : n > 4 && n <= 4 + nIt ? 'center' : 'left' }; });
           IT.forEach(function (it, j) {
             var r = s.map[it.k], x = row.getCell(5 + j);
             if (!inScope(it, s.st)) { x.font = { size: 8.5, color: { argb: 'FF94A3B8' } }; return; }
-            x.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: !r ? FILL.n : r.status === 'ok' ? FILL.g : FILL.r } };
+            x.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: !r ? FILL.r : r.status === 'ok' ? FILL.g : FILL.a } };
             if (r && r.status === 'ok' && r.file) { var lk = row.getCell(F0 + j); lk.value = { text: 'Lihat foto', hyperlink: 'https://drive.google.com/file/d/' + r.file + '/view' }; lk.font = { size: 9, color: { argb: 'FF1155CC' }, underline: true }; }
           });
           GR.forEach(function (g, i) { pc(row.getCell(P0 + i), s.sc.g[g][1] ? ratio(s.sc.g[g]) : null); }); pc(row.getCell(P0 + NG), ratio(s.sc.all));
