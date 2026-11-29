@@ -62,7 +62,7 @@ textarea.inp{min-height:80px;resize:vertical}
 .btn.warnb{color:var(--orange-2);border-color:#F3C3A8}
 .btn.warnb:hover{background:var(--orange-tint);border-color:var(--orange)}
 </style>
-<link rel="stylesheet" href="ppt.css?v=28">
+<link rel="stylesheet" href="ppt.css?v=29">
 </head>
 <body class="locked">
 
@@ -78,7 +78,7 @@ textarea.inp{min-height:80px;resize:vertical}
     <div class="err" id="aErr"></div>
     <button type="button" class="btn sm" id="aTest" style="margin-top:4px">Tes koneksi server</button>
     <div class="small muted" id="aTestOut" style="margin-top:8px;line-height:1.5"></div>
-    <div class="small muted" style="margin-top:10px">Versi halaman: 28</div>
+    <div class="small muted" style="margin-top:10px">Versi halaman: 29</div>
   </form>
 </div>
 
@@ -106,7 +106,7 @@ textarea.inp{min-height:80px;resize:vertical}
 <script src="icons.js?v=22"></script>
 <script src="parse.js?v=19"></script>
 <script src="slide.js?v=19"></script>
-<script src="matpom.js?v=28"></script>
+<script src="matpom.js?v=29"></script>
 <script src="artikel.js?v=21"></script>
 <script src="foto.js?v=18"></script>
 <script>
@@ -573,10 +573,10 @@ document.addEventListener('click', function (e) {
 /* ------------------------------------------------ materi promo */
 function mLabelA(k) { return /^\d{4}$/.test(k) ? 'Tahun ' + k + ' (Jan – Des)' : fmtMonth(k); }
 /* ------------------------------------------------ monitoring pemasangan materi */
-var MP_TPL = [['Spanduk / T-Banner', 'Offline'], ['X-Banner / Tripod', 'Offline'], ['POP A4', 'Offline'], ['Post TikTok', 'Online'], ['Post WA', 'Online'], ['Ads promo', 'Online']];
+var MP_TPL = [['Spanduk / T-Banner', 'Offline', 'foto'], ['X-Banner / Tripod', 'Offline', 'foto'], ['POP A4', 'Offline', 'foto'], ['Post TikTok', 'Online', 'link'], ['Post WA', 'Online', 'foto'], ['Ads promo', 'Online', 'bebas']];
 function mpForm() {
   var E = A.mpEdit, now = new Date(), m0 = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2);
-  var items = E.items && E.items.length ? E.items : MP_TPL.map(function (t) { return { label: t[0], grp: t[1] }; });
+  var items = E.items && E.items.length ? E.items : MP_TPL.map(function (t) { return { label: t[0], grp: t[1], bukti: t[2] }; });
   return '<div class="card mp-form"><h2>' + (E.id ? 'Ubah monitoring' : 'Buat monitoring baru') + '</h2>'
     + '<p class="lead">Satu monitoring = satu promo yang materinya wajib dipasang toko. Toko melapor dari menu <b>Materi promo</b>: foto saat terpasang, atau pilih alasan bila tidak.</p>'
     + '<div class="grid2"><label class="fl">Nama promo / materi<input class="inp" id="mpName" maxlength="100" placeholder="mis. Promo All Item 10%" value="' + esc(E.name || '') + '"></label>'
@@ -585,7 +585,7 @@ function mpForm() {
     + '<label class="fl">Batas lapor<input class="inp" type="date" id="mpDead" value="' + esc(E.deadline || '') + '"></label></div>'
     + '<label class="fl">Catatan untuk toko (opsional)<input class="inp" id="mpNote" maxlength="400" placeholder="mis. Foto harus terlihat jelas, seluruh materi masuk frame" value="' + esc(E.note || '') + '"></label>'
     + '<h4 style="margin:14px 0 2px">Materi / media yang wajib dipasang</h4>'
-    + '<p class="small muted" style="margin:0 0 8px"><b>Jenis media</b> bebas diisi (Offline, Online, Media lokal, KOL, …) dan tiap jenis jadi kolom % sendiri di rekap. <b>Wajib untuk</b> kosongkan bila semua toko; isi regional / branch / No Site (pisahkan koma) bila hanya toko tertentu, mis. <i>REG 03, JATIM 01, 2038</i>.</p>'
+    + '<p class="small muted" style="margin:0 0 8px"><b>Jenis media</b> bebas diisi (Offline, Online, Media lokal, KOL, …) dan tiap jenis jadi kolom % sendiri di rekap. <b>Bukti</b>: Foto (kamera/galeri), Link posting (IG, TikTok, YouTube…), atau salah satunya. <b>Wajib untuk</b> kosongkan bila semua toko; isi regional / branch / No Site (pisahkan koma) bila hanya toko tertentu, mis. <i>REG 03, JATIM 01, 2038</i>.</p>'
     + mpLists() + '<div id="mpItems">' + items.map(mpItemRow).join('') + '</div>'
     + '<button class="btn sm" data-mpadd>+ Tambah materi</button>'
     + '<div class="row-act" style="margin-top:14px"><button class="btn primary" data-mpsave>' + (E.id ? 'Simpan perubahan' : 'Buat & kirim ke toko') + '</button><button class="btn" data-mpcancelf>Batal</button></div></div>';
@@ -593,6 +593,7 @@ function mpForm() {
 function mpItemRow(x) {
   return '<div class="mp-ir" data-k="' + esc(x.k || '') + '"><label class="fl">Nama materi / media<input class="inp" data-il maxlength="60" placeholder="mis. T-Banner, Billboard, Post KOL" value="' + esc(x.label || '') + '"></label>'
     + '<label class="fl">Jenis media<input class="inp" data-ig list="dlGrp" maxlength="30" placeholder="Offline" value="' + esc(x.grp || 'Offline') + '"></label>'
+    + '<label class="fl">Bukti<select class="inp" data-ibk>' + [['foto', 'Foto'], ['link', 'Link posting'], ['bebas', 'Foto / link']].map(function (o) { return '<option value="' + o[0] + '"' + ((x.bukti || 'foto') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>'
     + '<label class="fl">Wajib untuk<input class="inp" data-isc list="dlScope" maxlength="400" placeholder="Semua toko" value="' + esc(x.scope || '') + '"></label>'
     + '<button class="btn sm danger" data-mpidel aria-label="Hapus materi">✕</button></div>';
 }
@@ -618,7 +619,7 @@ function viewMatpomA() {
 }
 function mpReadForm() {
   return { id: A.mpEdit.id || '', name: $('#mpName').value.trim(), month: $('#mpMonth').value, start: $('#mpStart').value, deadline: $('#mpDead').value, note: $('#mpNote').value.trim(), aktif: A.mpEdit.aktif !== false,
-    items: Array.prototype.map.call(document.querySelectorAll('#mpItems .mp-ir'), function (r) { return { k: r.dataset.k, label: r.querySelector('[data-il]').value.trim(), grp: r.querySelector('[data-ig]').value.trim() || 'Offline', scope: r.querySelector('[data-isc]').value.trim() }; }).filter(function (x) { return x.label; }) };
+    items: Array.prototype.map.call(document.querySelectorAll('#mpItems .mp-ir'), function (r) { return { k: r.dataset.k, label: r.querySelector('[data-il]').value.trim(), grp: r.querySelector('[data-ig]').value.trim() || 'Offline', bukti: r.querySelector('[data-ibk]').value, scope: r.querySelector('[data-isc]').value.trim() }; }).filter(function (x) { return x.label; }) };
 }
 document.addEventListener('click', async function (e) {
   var t = e.target.closest && e.target.closest('[data-mpnew],[data-mpadd],[data-mpidel],[data-mpsave],[data-mpcancelf],[data-mpedit],[data-mptog],[data-mpdel],[data-mpopen]'); if (!t) return;
