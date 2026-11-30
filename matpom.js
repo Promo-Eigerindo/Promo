@@ -201,6 +201,7 @@
   }
   /* banner di beranda toko: masih ada materi yang belum dilapor */
   function paintBanners() {
+    paintBell();
     document.querySelectorAll('[data-mpban]').forEach(function (el) {
       var L = active(), need = 0, near = null;
       L.forEach(function (c) { var m = MINE[c.id]; if (!m) return; var s = storeScore(c, m, MYST), left = s.need - s.lapor; if (left > 0) { need += left; if (!near || (c.deadline && c.deadline < near.deadline)) near = c; } });
@@ -619,11 +620,87 @@
     document.querySelectorAll('[data-mpmon]:not([data-mpdone])').forEach(function (el) { el.setAttribute('data-mpdone', 1); mountMonitor(el); });
     document.querySelectorAll('[data-mpban]:not([data-mpdone])').forEach(function (el) { el.setAttribute('data-mpdone', 1); mountBanner(el); });
   }
+  /* ================================================= NOTIFIKASI (lonceng kanan atas)
+     toko  : materi promo yang belum dilapor oleh toko ini
+     HO/admin : per monitoring aktif, berapa toko yang belum lapor lengkap        */
+  var NT = { sig: '', at: 0, busy: false, open: false };
+  function ntItems() {
+    var out = [], L = active();
+    if (role() === 'site') {
+      L.forEach(function (c) {
+        var m = MINE[c.id]; if (!m) return;
+        var miss = itemsFor(c, MYST).filter(function (it) { return !m[it.k]; });
+        if (miss.length) out.push({ c: c, n: miss.length, txt: miss.map(function (it) { return it.label; }).join(', '), dl: daysTo(c.deadline) });
+      });
+    } else {
+      L.forEach(function (c) {
+        var R = REKAP[c.id]; if (!R) return;
+        var T = build(R), kurang = 0, belum = 0;
+        T.regs.forEach(function (G) { G.branches.forEach(function (B) { B.stores.forEach(function (st) { if (st.sc.need && st.sc.lapor < st.sc.need) { kurang++; if (!st.sc.lapor) belum++; } }); }); });
+        if (kurang) out.push({ c: c, n: kurang, belum: belum, ach: ratio(T.nat.all), dl: daysTo(c.deadline) });
+      });
+    }
+    return out.sort(function (a, b) { return (a.c.deadline || '9999') < (b.c.deadline || '9999') ? -1 : 1; });
+  }
+  function dlTxt(dl) { return dl == null ? '' : dl > 0 ? 'batas ' + dl + ' hari lagi' : dl === 0 ? 'batas HARI INI' : 'lewat batas ' + (-dl) + ' hari'; }
+  function paintBell() {
+    var b = document.getElementById('tbBell'); if (!b) return;
+    var L = ntItems(), site = role() === 'site', n = site ? L.reduce(function (a, x) { return a + x.n; }, 0) : L.length;
+    b.innerHTML = svg('bell') + (n ? '<span class="bd">' + (n > 99 ? '99+' : n) + '</span>' : '');
+    b.classList.toggle('has', !!n);
+    b.title = n ? (site ? n + ' materi promo belum dilapor' : L.length + ' monitoring masih ada toko belum lapor') : 'Notifikasi';
+    var pop = document.querySelector('.nt-pop'); if (!pop) return;
+    var h = '<div class="nt-h"><b>Notifikasi</b><span>' + (site ? 'Tagihan pemasangan materi promo toko ini' : 'Toko yang belum lapor pemasangan materi') + '</span></div>';
+    if (NT.busy && !L.length) h += '<div class="nt-e"><span class="spin"></span> Memuat…</div>';
+    else if (!L.length) h += '<div class="nt-e">✅ ' + (active().length ? 'Semua materi promo sudah dilapor. Terima kasih!' : 'Belum ada monitoring materi promo yang aktif.') + '</div>';
+    else h += L.map(function (x) {
+      var late = x.dl != null && x.dl < 0, soon = x.dl != null && x.dl >= 0 && x.dl <= 2;
+      return '<button class="nt-i' + (late ? ' late' : soon ? ' soon' : '') + '" data-ntgo="' + esc(x.c.id) + '"><span class="nt-ic">' + svg('image') + '</span><span class="nt-t"><b>' + esc(x.c.name) + '</b>'
+        + (site ? '<small><em>' + x.n + ' materi belum dilapor:</em> ' + esc(x.txt) + '</small>'
+                : '<small><em>' + x.n + ' toko belum lengkap</em>' + (x.belum ? ' · ' + x.belum + ' belum lapor sama sekali' : '') + ' · ACH ' + pct(x.ach) + '</small>')
+        + (x.dl != null ? '<i>' + dlTxt(x.dl) + (x.c.deadline ? ' (' + esc(fmtD(x.c.deadline)) + ')' : '') + '</i>' : '') + '</span><span class="go">' + svg('next') + '</span></button>';
+    }).join('');
+    h += '<div class="nt-f"><button class="lnk" data-ntall>' + (site ? 'Buka menu Materi promo' : 'Buka Monitoring materi') + '</button></div>';
+    pop.innerHTML = h;
+  }
+  function loadBell(force) {
+    var L = active(); if (!C || !document.getElementById('tbBell')) return;
+    if (!L.length) { paintBell(); return; }
+    if (NT.busy || (!force && Date.now() - NT.at < 120000)) { paintBell(); return; }
+    NT.busy = true; NT.at = Date.now(); paintBell();
+    var site = role() === 'site';
+    Promise.all(L.map(function (c) { return (site ? loadMine(c.id, force) : loadRekap(c.id, force)).catch(function () {}); }))
+      .then(function () { NT.busy = false; paintBell(); paintBanners(); }, function () { NT.busy = false; paintBell(); });
+  }
+  // cek berkala: kalau daftar monitoring berubah → muat ulang; tiap 5 menit → segarkan
+  setInterval(function () {
+    if (!C || !document.getElementById('tbBell')) return;
+    var sig = role() + ':' + active().map(function (c) { return c.id + (c.items || []).length + (c.deadline || ''); }).join(',');
+    if (sig !== NT.sig) { NT.sig = sig; NT.at = 0; loadBell(true); }
+    else if (Date.now() - NT.at > 300000 && !document.hidden) loadBell(true);
+  }, 3000);
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('#tbBell,[data-ntgo],[data-ntall]'), pop = document.querySelector('.nt-pop');
+    if (!b) { if (pop && !e.target.closest('.nt-pop')) pop.remove(); return; }
+    if (b.id === 'tbBell') {
+      if (pop) { pop.remove(); return; }
+      pop = document.createElement('div'); pop.className = 'nt-pop'; pop.setAttribute('data-noshot', ''); document.body.appendChild(pop);
+      paintBell(); loadBell(Date.now() - NT.at > 30000); return;
+    }
+    if (pop) pop.remove();
+    var cid = b.dataset.ntgo, site = role() === 'site';
+    if (site) { if (cid) { OPEN[cid] = true; var c = camps().filter(function (x) { return x.id === cid; })[0]; if (c) OPEN['m:' + (c.month || '-')] = true; } C.go('materi'); setTimeout(function () { document.querySelectorAll('[data-mpstore]').forEach(storeList); var el = cid && document.querySelector('[data-mpc="' + cid + '"]'); if (el) { var sc = el.parentElement; while (sc && sc !== document.body && !(sc.scrollHeight > sc.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement; var top = el.getBoundingClientRect().top - 80; if (sc && sc !== document.body) sc.scrollBy({ top: top + 70 - sc.getBoundingClientRect().top, behavior: 'smooth' }); else window.scrollBy({ top: top, behavior: 'smooth' }); } }, 400); }
+    else if (cid) { MON_ST.f = 'kurang'; C.openMonitor(cid); }
+    else C.go('monitor');
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { var p = document.querySelector('.nt-pop'); if (p) p.remove(); } });
+
   if (window.MutationObserver) new MutationObserver(function () { clearTimeout(scan._t); scan._t = setTimeout(scan, 20); }).observe(document.documentElement, { childList: true, subtree: true });
   window.MP = {
     setup: function (cfg) { C = cfg; scan(); },
     openCamp: function (cid) { MON_ST.cid = cid; MON_ST.open = {}; },
-    reset: function () { MINE = {}; MINE_AT = {}; REKAP = {}; },
+    reset: function () { MINE = {}; MINE_AT = {}; REKAP = {}; NT.at = 0; NT.sig = ''; },
+    bell: function () { loadBell(true); },
     compress: compress, build: build, storeScore: storeScore, exportX: exportX
   };
 })();
