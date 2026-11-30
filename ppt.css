@@ -706,3 +706,35 @@ a.mp-ch{text-decoration:none;cursor:pointer;font-size:11px}
 .mp-wab{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.mp-wab .btn{display:inline-flex;align-items:center;gap:6px}.mp-wab svg{width:16px;height:16px}
 .mp-sdf{gap:8px;flex-wrap:wrap}
 @media (max-width:640px){.mp-sdf .btn{flex:1;justify-content:center}.mp-wab .btn{flex:1;justify-content:center}}
+/* ---------- mode screenshot (pilih bagian) + pratinjau */
+#tbShot.on{background:#E8500A;color:#fff}
+.shot-mode .shot-sec{outline:1.5px dashed rgba(37,99,235,.45);outline-offset:2px}
+.shot-x{all:unset;box-sizing:border-box!important;position:absolute!important;top:6px!important;right:6px!important;left:auto!important;bottom:auto!important;margin:0!important;z-index:32!important;opacity:1!important;visibility:visible!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:3px;width:auto!important;height:auto!important;min-width:0!important;min-height:0!important;font:600 11.5px/1 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif!important;padding:6px 10px!important;border-radius:999px!important;border:1px solid #CBD5E1!important;background:#fff!important;color:#334155!important;box-shadow:0 2px 8px rgba(15,23,42,.18)!important;cursor:pointer;white-space:nowrap!important;text-transform:none!important;letter-spacing:0!important;transform:none!important}
+.shot-x:hover{border-color:#E11D48!important;color:#E11D48!important}
+[data-shot-off]{outline-color:#F97316!important}
+.shot-veil{display:none}
+[data-shot-off]>.shot-veil{display:block;position:absolute;inset:0;z-index:30;border-radius:inherit;background:repeating-linear-gradient(45deg,rgba(241,245,249,.94) 0 10px,rgba(226,232,240,.94) 10px 20px);pointer-events:none}
+.shot-x.sm{top:4px!important;right:4px!important;width:26px!important;height:26px!important;padding:0!important;font-size:13px!important}
+[data-shot-off]>.shot-x{background:#F97316!important;border-color:#F97316!important;color:#fff!important}
+.shot-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:210;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 18px;background:#0B2D5B;color:#fff;border-radius:999px;box-shadow:0 14px 40px rgba(2,12,35,.45);max-width:calc(100vw - 16px)}
+.shot-bt{display:flex;flex-direction:column;line-height:1.2}.shot-bt b{font-size:13.5px}.shot-bt small{font-size:11.5px;opacity:.8}
+.shot-bb{display:flex;gap:6px}.shot-bb .btn{white-space:nowrap;border-radius:999px;padding:8px 14px;font-size:13px;background:#fff;color:#0B2D5B;border:0}
+.shot-bb .btn.primary{background:#E8500A;color:#fff}
+body.shot-mode #view{padding-bottom:110px}
+@media (max-width:760px){
+  .shot-bar{bottom:calc(84px + env(safe-area-inset-bottom));flex-direction:column;align-items:stretch;gap:6px;border-radius:16px;padding:10px;width:calc(100vw - 16px)}
+  .shot-bt{text-align:center}.shot-bb .btn{flex:1;padding:9px 6px;font-size:12.5px}
+  body.shot-mode #view{padding-bottom:170px}
+  .shot-x{padding:5px 8px!important;font-size:11px!important}
+}
+.shot-pv{position:fixed;inset:0;z-index:260;background:rgba(2,12,35,.6);display:grid;place-items:center;padding:14px}
+.shot-pvb{background:#fff;border-radius:14px;width:min(760px,100%);max-height:calc(100vh - 28px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.shot-pvh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid #E2E8F0}
+.shot-pvh span{display:flex;flex-direction:column}.shot-pvh b{font-size:15px;color:#0B2D5B}.shot-pvh small{font-size:12px;color:#64748B}
+.shot-pvx{border:0;background:#F1F5F9;width:34px;height:34px;border-radius:9px;font-size:16px;cursor:pointer}
+.shot-pvi{overflow:auto;padding:14px;background:#E2E8F0;display:flex;flex-direction:column;gap:12px;align-items:center}
+.shot-pvi img{max-width:100%;height:auto;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.18);background:#fff}
+.shot-pvf{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 14px;border-top:1px solid #E2E8F0}
+.shot-pvf .sp{flex:1}
+@media (max-width:640px){.shot-pvf .sp{display:none}.shot-pvf .btn{flex:1;justify-content:center}}
+.shot-cam svg{width:18px;height:18px;vertical-align:-3px}.btn.shot-cam{display:inline-flex;align-items:center;gap:5px;margin-right:6px}.sld-hd .shot-cam.on,.shot-mode .shot-cam{background:#E8500A!important;border-color:#E8500A!important;color:#fff!important}
