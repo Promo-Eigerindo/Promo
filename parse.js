@@ -595,6 +595,8 @@
         var ft = txt.match(/JUKNIS\s+PROMO[^|\n]*\|\s*([^|\n]+?)\s*$/im);                          // footer "… | PROMO TAMBAHAN"
         var p = readPromo(items, all, ft && KNOWN.test(ft[1]) ? catName(ft[1]) : cat, period);
         p.slide = idx + 1;
+        // hyperlink di slide promo (mis. "List: …xlsx") → tombol link + teks bisa diklik di website
+        slideLinks(items).forEach(function (l) { if (!p.excel.some(function (x) { return x.u === l.u; })) p.excel.push({ t: l.t, u: l.u }); });
         promos.push(p);
         return;
       }
