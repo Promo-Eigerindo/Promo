@@ -1003,9 +1003,13 @@ document.addEventListener('input', function (e) {
 /* ---------------------------------------------------------- mulai --- */
 /* ============================================ list artikel & cek stok */
 App.art = {};
+// list artikel di-cache per bulan, tapi dimuat ulang bila HO mengubah list (tanda: waktu unggah terakhir)
+function artSig(m) { var B = (App.data && App.data.bulan[m]) || {}, A = B.artikel || {}; return String(A.at || '') + ':' + ((A.lists || []).map(function (l) { return l.name + '=' + l.n; }).join(',')); }
 function loadArt(m) {
-  if (App.art[m]) return Promise.resolve(App.art[m]);
-  return api('art', { m: m }).then(function (d) { App.art[m] = d.lists || []; return App.art[m]; });
+  App.artSig = App.artSig || {};
+  var sig = artSig(m);
+  if (App.art[m] && App.artSig[m] === sig) return Promise.resolve(App.art[m]);
+  return api('art', { m: m, v: Date.now() }).then(function (d) { App.art[m] = d.lists || []; App.artSig[m] = sig; return App.art[m]; });
 }
 function artMeta() { var B = App.data.bulan[App.month] || {}; return (B.artikel && B.artikel.lists) || []; }
 function listBtn(l, i) {
@@ -1058,6 +1062,7 @@ function vCek() {
     + '<div class="note">File stok hanya dibaca di perangkat ini. Tidak dikirim atau disimpan ke server mana pun.</div></section>';
   if (!C) return h;
   var R = C.R, st = C.stock, f = App.cekF || { st: '', li: '', q: '', more: 0 };
+  if (C.sig != null && C.sig !== artSig(C.month)) h += '<section class="panel"><div class="note warn" style="margin:0"><b>List artikel baru saja diperbarui HO.</b> Hasil di bawah masih memakai list lama, unggah ulang file Export by Bin supaya list terbaru ikut dicek.</div></section>';
   if (st.siteCode && st.siteCode !== String(App.site.code)) h += '<section class="panel"><div class="note warn" style="margin:0">File ini dari toko <b>' + esc(st.loc) + '</b>, bukan toko kamu (' + esc(App.site.code) + '). Hasil tetap ditampilkan.</div></section>';
   h += '<section class="panel"><div class="ph"><h2>Hasil cek</h2><span class="sub" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(st.loc || C.file) + '</span></div>'
     + '<div class="ktiles"><div class="kt"><span>SKU promo di toko</span><b>' + R.tot.sku.toLocaleString('id-ID') + '</b><small>dari ' + R.tot.allSku.toLocaleString('id-ID') + ' SKU berstok</small></div>'
@@ -1109,7 +1114,7 @@ async function readCek(f) {
     var R = window.Artikel.match(stock, lists);
     window.Artikel.attachPrices(R, lists, null);
     if (R.found.some(function (x) { return x.pr && !x.pr.normal; })) setTimeout(function () { fillKatalog(R, lists); }, 80);
-    App.cek = { month: m, file: f.name, stock: stock, lists: lists, R: R, at: new Date().toLocaleString('id-ID') };
+    App.cek = { month: m, file: f.name, stock: stock, lists: lists, R: R, at: new Date().toLocaleString('id-ID'), sig: artSig(m) };
     App.cekF = { st: '', li: '', q: '', more: 0, view: 'mc' }; App.cekOpen = {}; App.cekAll = undefined;
     setTimeout(function () { loadFotoFor(R.found.map(function (x) { return x.it.gen + '.' + x.it.color; })); }, 50);
     render();
