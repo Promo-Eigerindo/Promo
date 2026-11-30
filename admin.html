@@ -62,7 +62,7 @@ textarea.inp{min-height:80px;resize:vertical}
 .btn.warnb{color:var(--orange-2);border-color:#F3C3A8}
 .btn.warnb:hover{background:var(--orange-tint);border-color:var(--orange)}
 </style>
-<link rel="stylesheet" href="ppt.css?v=36">
+<link rel="stylesheet" href="ppt.css?v=37">
 </head>
 <body class="locked">
 
@@ -78,7 +78,7 @@ textarea.inp{min-height:80px;resize:vertical}
     <div class="err" id="aErr"></div>
     <button type="button" class="btn sm" id="aTest" style="margin-top:4px">Tes koneksi server</button>
     <div class="small muted" id="aTestOut" style="margin-top:8px;line-height:1.5"></div>
-    <div class="small muted" style="margin-top:10px">Versi halaman: 36</div>
+    <div class="small muted" style="margin-top:10px">Versi halaman: 37</div>
   </form>
 </div>
 
@@ -1064,13 +1064,13 @@ function viewArtA() {
   var h = '<div class="card"><h2>Bulan</h2><p class="lead">List artikel disimpan per bulan. Toko memakai list bulan ini untuk mencocokkan stoknya.</p>'
     + '<label class="fl" style="max-width:280px">Bulan promo<select class="inp" id="artM">' + ms.slice().reverse().map(function (x) { return '<option value="' + x + '"' + (x === m ? ' selected' : '') + '>' + fmtMonth(x) + '</option>'; }).join('') + '</select></label>';
   if (meta && meta.lists && meta.lists.length) {
-    h += '<div class="tbl-wrap" style="max-height:none"><table class="tbl"><thead><tr><th>List</th><th>Artikel</th><th>Dikaitkan ke promo</th><th>Kolom info</th></tr></thead><tbody>'
-      + meta.lists.map(function (l) { return '<tr><td><b>' + esc(l.name) + '</b></td><td>' + l.n + '</td><td class="small">' + (l.promoId ? esc(ptitle(l.promoId) || '(promo sudah tidak ada)') : '<span class="muted">tidak dikaitkan</span>') + '</td><td class="small muted">' + esc((l.cols || []).join(', ')) + '</td></tr>'; }).join('')
+    h += '<div class="tbl-wrap" style="max-height:none"><table class="tbl"><thead><tr><th>List</th><th>Artikel</th><th>Dikaitkan ke promo</th><th>Asal file</th><th></th></tr></thead><tbody>'
+      + meta.lists.map(function (l) { return '<tr><td><b>' + esc(l.name) + '</b><div class="small muted">' + esc((l.cols || []).join(', ')) + '</div></td><td>' + l.n + '</td><td class="small">' + (l.promoId ? esc(ptitle(l.promoId) || '(promo sudah tidak ada)') : '<span class="muted">tidak dikaitkan</span>') + '</td><td class="small muted">' + esc(l.file || meta.file || '') + (l.at ? '<br>' + esc(String(l.at).slice(0, 16).replace('T', ' ')) + (l.by ? ' · ' + esc(l.by) : '') : '') + '</td><td><button class="btn sm danger" data-act="artDel1" data-n="' + esc(l.name) + '">Hapus</button></td></tr>'; }).join('')
       + '</tbody></table></div><p class="small muted" style="margin:8px 0 0">Diunggah ' + esc(String(meta.at || '').slice(0, 16).replace('T', ' ')) + ' oleh ' + esc(meta.by || '') + (meta.file ? ' · ' + esc(meta.file) : '') + '</p>'
-      + '<div class="row-act"><button class="btn sm" data-act="artDl">Unduh list (Excel)</button><button class="btn sm danger" data-act="artDel">Hapus list bulan ini</button></div>';
+      + '<div class="row-act"><button class="btn sm" data-act="artDl">Unduh list (Excel)</button><button class="btn sm danger" data-act="artDel">Hapus semua list bulan ini</button></div>';
   } else h += '<div class="empty">Belum ada list artikel untuk ' + fmtMonth(m) + '.</div>';
   h += '</div>';
-  h += '<div class="card"><h2>Unggah Excel list artikel</h2><p class="lead">Satu file boleh berisi banyak sheet (mis. DCNP, SMDS, Outlive). Tiap sheet menjadi satu list. Kolom kode dikenali otomatis: SKU 12 digit dicocokkan persis, kode artikel 9 digit mencakup semua warna & ukuran, dan bila ada kolom Warna, hanya warna itu.</p>'
+  h += '<div class="card"><h2>Unggah Excel list artikel</h2><p class="lead">Satu file boleh berisi banyak sheet (mis. DCNP, SMDS, Outlive). Tiap sheet menjadi satu list. <b>File baru ditambahkan ke list yang sudah ada</b> — list lama tidak hilang. Kolom kode dikenali otomatis: SKU 12 digit dicocokkan persis, kode artikel 9 digit mencakup semua warna & ukuran, dan bila ada kolom Warna, hanya warna itu.</p>'
     + '<label class="drop" id="dropArt"><input type="file" id="artFile" accept=".xlsx,.xls"><b>Pilih file Excel list artikel</b><span class="small muted">atau seret ke sini · untuk bulan ' + fmtMonth(m) + '</span></label>'
     + '<div id="artStat" class="small muted" style="margin-top:10px"></div></div>';
   var W = A.artW;
@@ -1078,7 +1078,14 @@ function viewArtA() {
     var inc = W.sheets.filter(function (S) { return !S.skip && S.on; });
     var nRows = 0; inc.forEach(function (S) { nRows += A_build(S).rows.length; });
     h += '<div class="card" style="border-left:5px solid var(--orange)"><h2>Periksa sebelum disimpan</h2><p class="lead">' + esc(W.file) + ' · ' + W.sheets.length + ' sheet · ' + inc.length + ' dipakai · ' + nRows + ' artikel · untuk ' + fmtMonth(m)
-      + (meta && meta.lists ? ' · <b>menggantikan list ' + fmtMonth(m) + ' yang sekarang</b>' : '') + '</p>'
+      + '</p>' + (meta && meta.lists && meta.lists.length ? (function () {
+          var ex = {}; meta.lists.forEach(function (l) { ex[l.name.toLowerCase()] = 1; });
+          var same = inc.filter(function (S) { return ex[String(S.name).toLowerCase()]; }).map(function (S) { return S.name; });
+          var md = A.artMode || 'add';
+          return '<div class="artmode"><b>Cara simpan</b>'
+            + '<label class="' + (md === 'add' ? 'on' : '') + '"><input type="radio" name="artMode" value="add"' + (md === 'add' ? ' checked' : '') + '><span><b>Tambahkan ke list yang sudah ada</b> (disarankan)<small>' + meta.lists.length + ' list lama tetap ada' + (same.length ? '. List bernama sama akan diperbarui: <b>' + same.map(esc).join(', ') + '</b>' : '') + '</small></span></label>'
+            + '<label class="' + (md === 'replace' ? 'on' : '') + '"><input type="radio" name="artMode" value="replace"' + (md === 'replace' ? ' checked' : '') + '><span><b>Ganti semua list ' + fmtMonth(m) + '</b><small>' + meta.lists.length + ' list lama (' + meta.lists.map(function (l) { return esc(l.name); }).join(', ') + ') akan dihapus</small></span></label></div>';
+        })() : '')
       + (promos.length ? '' : '<div class="note">Juknis ' + fmtMonth(m) + ' belum terbit, jadi list belum bisa dikaitkan ke promo. List tetap bisa dipakai toko untuk cek stok.</div>')
       + W.sheets.map(function (S, i) { return S.skip ? '<div class="pi" style="--c:var(--line-2);opacity:.7"><div class="m"><b>' + esc(S.sheet) + '</b><span class="meta">dilewati: ' + esc(S.reason) + '</span></div></div>' : sheetCard(S, i, promos); }).join('')
       + '<div class="row-act"><button class="btn primary" data-act="artSave">Simpan list artikel</button><button class="btn" data-act="artCancel">Batalkan</button></div></div>';
@@ -1137,12 +1144,14 @@ async function artSave() {
   if (!lists.length) { toast('Tidak ada sheet yang dipakai / berisi kode.'); return; }
   var names = {}; for (var i = 0; i < lists.length; i++) { var k = lists[i].name.toLowerCase(); if (names[k]) { toast('Nama list “' + lists[i].name + '” dipakai dua kali.'); return; } names[k] = 1; }
   var n = 0; lists.forEach(function (l) { n += l.rows.length; });
-  var B = A.data.bulan[A.artM] || {};
-  if (!confirm('Simpan ' + lists.length + ' list (' + n + ' artikel) untuk ' + fmtMonth(A.artM) + '?' + (B.artikel ? '\nList ' + fmtMonth(A.artM) + ' yang lama akan diganti.' : ''))) return;
+  var B = A.data.bulan[A.artM] || {}, old = (B.artikel && B.artikel.lists) || [], mode = A.artMode || 'add';
+  var msg = 'Simpan ' + lists.length + ' list (' + n + ' artikel) untuk ' + fmtMonth(A.artM) + '?';
+  if (old.length) msg += mode === 'replace' ? '\n\nSEMUA ' + old.length + ' list lama akan DIHAPUS dan diganti.' : '\n\n' + old.length + ' list lama tetap ada (list bernama sama diperbarui).';
+  if (!confirm(msg)) return;
   toast('Menyimpan list artikel…', 15000);
   try {
-    var r = await post({ a: 'artSave', month: A.artM, file: W.file, lists: lists });
-    A.data = normData(r.data); A.artW = null; render(); toast('List artikel ' + fmtMonth(A.artM) + ' tersimpan. Toko sudah bisa cek stok.');
+    var r = await post({ a: 'artSave', month: A.artM, file: W.file, lists: lists, mode: mode });
+    A.data = normData(r.data); A.artW = null; A.artMode = 'add'; render(); toast('List artikel ' + fmtMonth(A.artM) + ' tersimpan. Toko sudah bisa cek stok.');
   } catch (e) { toast('Gagal menyimpan: ' + (e.message || e.code), 7000); }
 }
 document.addEventListener('click', async function (e) {
@@ -1150,6 +1159,11 @@ document.addEventListener('click', async function (e) {
   var k = b.dataset.act;
   if (k === 'artSave') artSave();
   else if (k === 'artCancel') { A.artW = null; render(); }
+  else if (k === 'artDel1') {
+    var nm = b.dataset.n; if (!confirm('Hapus list “' + nm + '” dari ' + fmtMonth(A.artM) + '? List lain tetap ada.')) return;
+    b.disabled = true;
+    try { var r1 = await post({ a: 'artSave', month: A.artM, lists: [], drop: [nm], mode: 'add' }); A.data = normData(r1.data); render(); toast('List “' + nm + '” dihapus.'); } catch (er) { b.disabled = false; toast('Gagal: ' + er.message); }
+  }
   else if (k === 'artDel') {
     if (!confirm('Hapus list artikel ' + fmtMonth(A.artM) + '? Toko tidak bisa cek stok untuk bulan ini sampai diunggah lagi.')) return;
     try { var r = await post({ a: 'artDel', month: A.artM }); A.data = normData(r.data); render(); toast('List artikel dihapus.'); } catch (er) { toast('Gagal: ' + er.message); }
@@ -1161,6 +1175,7 @@ document.addEventListener('change', function (e) {
   var t = e.target;
   if (t.id === 'artM') { A.artM = t.value; A.artW = null; render(); return; }
   if (t.id === 'artFile' && t.files[0]) { artReadFile(t.files[0]); t.value = ''; return; }
+  if (t.name === 'artMode') { A.artMode = t.value; var y0 = window.scrollY; render(); window.scrollTo(0, y0); return; }
   var aw = t.dataset && t.dataset.aw; if (!aw || !A.artW) return;
   var p = aw.split('|'), S = A.artW.sheets[+p[1]], y = window.scrollY;
   if (p[0] === 'on') S.on = t.checked;
