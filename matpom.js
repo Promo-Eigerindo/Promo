@@ -619,7 +619,7 @@
       if (parts.length > 30 && !confirm('Akan dibuat ' + parts.length + ' gambar. Lanjutkan?')) { reset(); return; }
       for (var i = 0; i < parts.length; i++) cvs.push(await window.Shot.capture(null, { html: reportHtml(R, T, parts[i], parts.length === 1 && totalAll), width: L === 'branch' ? 860 : 760, title: 'Monitoring Pemasangan Materi Promo', sub: R.camp.name, who: window.Shot.who ? window.Shot.who() : '' }));
       var ov = document.querySelector('.mp-ov[data-mpsd]'); if (ov) ov.remove();
-      window.Shot.done(await window.Shot.deliver(cvs, 'Monitoring_' + R.camp.name), cvs.length);
+      reset(); window.Shot.preview(cvs, 'Monitoring_' + R.camp.name, function () { shotDlg(); });
     } catch (e) { C.toast(e.message || 'Screenshot gagal.', 6000); reset(); }
   }
   document.addEventListener('click', function (e) {
