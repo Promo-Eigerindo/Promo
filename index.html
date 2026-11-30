@@ -873,7 +873,7 @@ function kalender(list, sel) {
 function openPromo(id) {
   var p = (App.data.promos || []).filter(function (x) { return x.id === id; })[0]; if (!p) return;
   closeDrawer();
-  var c = colorOf(p.cat), row = function (k, v) { return v ? '<div><dt>' + k + '</dt><i>:</i><dd>' + esc(v) + '</dd></div>' : ''; };
+  var c = colorOf(p.cat), PL = p.excel || [], lf = function (t) { return linkify(t || '', PL); }, row = function (k, v) { return v ? '<div><dt>' + k + '</dt><i>:</i><dd>' + lf(v) + '</dd></div>' : ''; };
   var noFoot = function (t) { return String(t || '').replace(/\s*EIGER ADVENTURE\s*\|.*$/i, '').trim(); };
   var tips = noFoot(String(p.tips || '').replace(/^[^A-Za-z]*TIPS\s*KASIR\s*:?\s*/i, ''));
   var ket = (p.ket || []).filter(function (t) { return !/^EIGER ADVENTURE\s*\|/i.test(t) && !/^[^A-Za-z]*TIPS KASIR/i.test(t); });
@@ -886,14 +886,14 @@ function openPromo(id) {
     + '<div class="sld-cols"><div>'
       + '<h3 class="sl-sec">Syarat &amp; Ketentuan</h3><dl class="skr" style="margin:0">' + row('Periode', p.periode || rangeTxt(p.ranges)) + row('Min. Transaksi', p.minTrx) + row('Maks. Transaksi', p.maxTrx)
       + row('Berlaku di', p.berlaku) + row('Produk', p.produk) + '</dl>'
-      + (ket.length ? '<div class="klbl">KETENTUAN:</div><ul class="kli">' + ket.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '')
-      + (tips ? '<div class="ktip">💡 <b>TIPS KASIR:</b> ' + esc(tips) + '</div>' : '')
+      + (ket.length ? '<div class="klbl">KETENTUAN:</div><ul class="kli">' + ket.map(function (t) { return '<li>' + lf(t) + '</li>'; }).join('') + '</ul>' : '')
+      + (tips ? '<div class="ktip">💡 <b>TIPS KASIR:</b> ' + lf(tips) + '</div>' : '')
     + '</div><div>'
       + (p.contoh && p.contoh.length ? '<h3 class="sl-sec">Contoh Penerapan</h3>' + p.contoh.map(function (e, i) {
           return '<div class="cx ' + (e.ok ? '' : 'no') + '"><div class="cx-h"><span class="n">' + (e.n || i + 1) + '</span><b>Contoh ' + (e.n || i + 1) + (e.judul ? ' — ' + esc(e.judul) : '') + '</b>' + mark(e.ok) + '</div>'
-            + (e.item ? '<div class="cx-it">' + esc(e.item) + '</div>' : '')
+            + (e.item ? '<div class="cx-it">' + lf(e.item) + '</div>' : '')
             + (e.hasil || e.bayar ? '<div class="cx-r"><span>' + (e.ok ? '✅ ' : '') + esc(e.hasil) + '</span>' + (e.bayar ? '<b>' + esc(e.bayar) + '</b>' : '') + '</div>' : '')
-            + (e.pesan ? '<div class="cx-p"><em>Pesan:</em> ' + esc(e.pesan) + '</div>' : '') + '</div>';
+            + (e.pesan ? '<div class="cx-p"><em>Pesan:</em> ' + lf(e.pesan) + '</div>' : '') + '</div>';
         }).join('') : '<h3 class="sl-sec">Contoh Penerapan</h3><div class="empty">Contoh penerapan belum diisi untuk promo ini.</div>')
     + '</div></div>'
     + extrasHtml(p)
