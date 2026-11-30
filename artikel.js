@@ -212,16 +212,24 @@
       found.push({ it: it, hits: hits, st: st });
     });
     found.sort(function (a, b) { return (a.hits[0][0] - b.hits[0][0]) || (b.it.wh + b.it.disp) - (a.it.wh + a.it.disp); });
+    // status display dinilai per GENERIC (9 digit): terdisplay bila ada warna/size apa pun di area display
+    var GEN = {};
+    found.forEach(function (x) { var g = GEN[x.it.gen] || (GEN[x.it.gen] = { disp: 0, wh: 0, dmg: 0, n: 0 }); g.disp += x.it.disp; g.wh += x.it.wh; g.dmg += x.it.dmg; g.n++; });
+    var gst = function (g) { return g.disp > 0 ? 'disp' : g.wh > 0 ? 'wh' : g.dmg > 0 ? 'dmg' : 'nol'; };
+    found.forEach(function (x) { x.sst = x.st; x.st = gst(GEN[x.it.gen]); });
+    var count = function (f, o) {
+      var seen = {};
+      f.forEach(function (x) { o.disp += x.it.disp; o.wh += x.it.wh; o.dmg += x.it.dmg; if (seen[x.it.gen]) return; seen[x.it.gen] = 1; o.gen++; if (x.st === 'wh') o.belum++; });
+      return o;
+    };
     var per = lists.map(function (l, li) {
       var f = found.filter(function (x) { return x.hits.some(function (h) { return h[0] === li; }); });
-      var o = { name: l.name, promoId: l.promoId, listN: l.rows.length, sku: f.length, disp: 0, wh: 0, dmg: 0, belum: 0, kosong: 0 };
-      f.forEach(function (x) { o.disp += x.it.disp; o.wh += x.it.wh; o.dmg += x.it.dmg; if (x.st === 'wh') o.belum++; });
+      var o = count(f, { name: l.name, promoId: l.promoId, listN: l.rows.length, sku: f.length, gen: 0, disp: 0, wh: 0, dmg: 0, belum: 0, kosong: 0 });
       o.kosong = rowHit[li].filter(function (v) { return !v; }).length;
       return o;
     });
-    var tot = { sku: found.length, disp: 0, wh: 0, dmg: 0, belum: 0, allSku: Object.keys(stock.items).length };
-    found.forEach(function (x) { tot.disp += x.it.disp; tot.wh += x.it.wh; tot.dmg += x.it.dmg; if (x.st === 'wh') tot.belum++; });
-    return { found: found, per: per, tot: tot, rowHit: rowHit };
+    var tot = count(found, { sku: found.length, gen: 0, disp: 0, wh: 0, dmg: 0, belum: 0, allSku: Object.keys(stock.items).length });
+    return { found: found, per: per, tot: tot, rowHit: rowHit, gens: GEN };
   }
 
   /* ------------------------------------------------------- ekspor Excel */
@@ -230,22 +238,24 @@
     while (used[n.toLowerCase()]) n = b.slice(0, 26) + ' ' + (i++);
     used[n.toLowerCase()] = 1; return n;
   }
-  var ST_TXT = { disp: 'Terdisplay', wh: 'Di gudang, belum display', dmg: 'Damage saja', nol: 'Stok 0' };
+  var ST_TXT = { disp: 'Generic terdisplay', wh: 'Generic belum display (hanya di gudang)', dmg: 'Damage saja', nol: 'Stok 0' };
   function exportResult(R, stock, lists, meta) {
     var X = window.XLSX, wb = X.utils.book_new(), used = {};
     var add = function (aoa, name, widths) { var ws = X.utils.aoa_to_sheet(aoa); if (widths) ws['!cols'] = widths.map(function (w) { return { wch: w }; }); X.utils.book_append_sheet(wb, ws, sheetName(name, used)); };
     add([['Cek stok promo'], ['Toko', stock.loc || meta.site], ['Bulan promo', meta.monthLabel], ['File stok', meta.file], ['Diproses', meta.at], [],
-      ['List artikel', 'Artikel di list', 'SKU ada di toko', 'Pcs display', 'Pcs gudang', 'Pcs damage', 'SKU belum display', 'Kode list tanpa stok']]
-      .concat(R.per.map(function (p) { return [p.name, p.listN, p.sku, p.disp, p.wh, p.dmg, p.belum, p.kosong]; }))
-      .concat([['TOTAL', '', R.tot.sku, R.tot.disp, R.tot.wh, R.tot.dmg, R.tot.belum, '']]), 'Ringkasan', [34, 16, 16, 12, 12, 12, 18, 20]);
-    var mcN = function (v) { v = tx(v); return !v || v === '-' || /^\d+$/.test(v) ? 'Tanpa MC' : v; }, MC = {};
+      ['Status display dinilai per generic (9 digit): generic dianggap terdisplay bila ada warna/size apa pun di area display.'], [],
+      ['List artikel', 'Artikel di list', 'Generic ada di toko', 'SKU ada di toko', 'Pcs display', 'Pcs gudang', 'Pcs damage', 'Generic belum display', 'Kode list tanpa stok']]
+      .concat(R.per.map(function (p) { return [p.name, p.listN, p.gen, p.sku, p.disp, p.wh, p.dmg, p.belum, p.kosong]; }))
+      .concat([['TOTAL', '', R.tot.gen, R.tot.sku, R.tot.disp, R.tot.wh, R.tot.dmg, R.tot.belum, '']]), 'Ringkasan', [34, 16, 18, 16, 12, 12, 12, 20, 20]);
+    var mcN = function (v) { v = tx(v); return !v || v === '-' || /^\d+$/.test(v) ? 'Tanpa MC' : v; }, MC = {}, gseen = {};
     R.found.forEach(function (x) {
-      var k = [mcN(x.it.mc2), mcN(x.it.mc3), mcN(x.it.mc4)].join('\u0001'), o = MC[k] || (MC[k] = [0, 0, 0, 0]);
-      o[0]++; o[1] += x.it.disp; o[2] += x.it.wh; if (x.st === 'wh') o[3]++;
+      var k = [mcN(x.it.mc2), mcN(x.it.mc3), mcN(x.it.mc4)].join('\u0001'), o = MC[k] || (MC[k] = [0, 0, 0, 0, 0]);
+      o[2] += x.it.disp; o[3] += x.it.wh; o[1]++;
+      if (!gseen[k + x.it.gen]) { gseen[k + x.it.gen] = 1; o[0]++; if (x.st === 'wh') o[4]++; }
     });
-    add([['MC Lv2', 'MC Lv3', 'MC Lv4', 'SKU promo', 'Pcs display', 'Pcs gudang', 'SKU belum display']].concat(Object.keys(MC).sort().map(function (k) { return k.split('\u0001').concat(MC[k]); })),
-      'Per MC', [22, 22, 26, 11, 12, 12, 18]);
-    var base = ['SKU', 'Generic', 'Nama', 'Warna', 'Size', 'Harga normal', 'Diskon %', 'Harga promo', 'MC Lv2', 'MC Lv3', 'MC Lv4', 'Display', 'Gudang', 'Damage', 'Lainnya', 'Total', 'Status', 'Bin'];
+    add([['MC Lv2', 'MC Lv3', 'MC Lv4', 'Generic promo', 'SKU promo', 'Pcs display', 'Pcs gudang', 'Generic belum display']].concat(Object.keys(MC).sort().map(function (k) { return k.split('\u0001').concat(MC[k]); })),
+      'Per MC', [22, 22, 26, 13, 11, 12, 12, 20]);
+    var base = ['SKU', 'Generic', 'Nama', 'Warna', 'Size', 'Harga normal', 'Diskon %', 'Harga promo', 'MC Lv2', 'MC Lv3', 'MC Lv4', 'Display', 'Gudang', 'Damage', 'Lainnya', 'Total', 'Status generic', 'Bin'];
     var rowOf = function (x) { var i = x.it, p = x.pr || {}; return [i.sku, i.gen, i.base, i.color, i.size, p.normal || '', p.disc || '', p.promo || '', i.mc2, i.mc3, i.mc4, i.disp, i.wh, i.dmg, i.oth, i.disp + i.wh + i.dmg + i.oth, ST_TXT[x.st], i.bins.map(function (b) { return b.bin + ' (' + b.qty + ')'; }).join(', ')]; };
     add([['List'].concat(base)].concat(R.found.map(function (x) { return [x.hits.map(function (h) { return lists[h[0]].name; }).join(' | ')].concat(rowOf(x)); })), 'Semua SKU promo', [24, 14, 11, 34, 7, 8, 13, 9, 13, 14, 14, 16, 8, 8, 8, 8, 8, 22, 40]);
     var pb = [['List', 'SKU', 'Nama', 'Bin', 'Zona', 'Qty']];
