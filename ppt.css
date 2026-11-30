@@ -694,3 +694,15 @@ a.mp-ch{text-decoration:none;cursor:pointer;font-size:11px}
 .nt-i .go{flex:none;color:#94A3B8;align-self:center}.nt-i .go svg{width:16px;height:16px}
 .nt-f{padding:10px 16px;text-align:center;position:sticky;bottom:0;background:#fff;border-top:1px solid #EEF2F7}
 @media (max-width:640px){.nt-pop{top:58px;right:8px;width:calc(100vw - 16px)}}
+
+/* ---------- teks reminder WA + opsi "belum 100%" disorot */
+.mp-op label.mp-kur{align-items:flex-start;gap:10px;padding:11px 12px;border:2px solid #F59E0B;background:#FFFBEB;border-radius:10px;margin:2px 0}
+.mp-op label.mp-kur.on{border-color:#EA580C;background:#FFEDD5;box-shadow:0 0 0 3px rgba(234,88,12,.15)}
+.mp-op label.mp-kur input{width:20px;height:20px;margin-top:1px;accent-color:#EA580C;flex:none}
+.mp-kur span{display:flex;flex-direction:column;gap:2px}.mp-kur b{color:#9A3412;font-size:14px}.mp-kur small{color:#7C2D12;font-size:12px}
+.mp-wa{margin-top:14px;border-top:1px dashed #CBD5E1;padding-top:6px}
+.mp-wa h4 small{display:block;text-transform:none;letter-spacing:0;font-weight:500;color:#64748B;margin-top:2px;font-size:12px}
+.mp-wa textarea{width:100%;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;resize:vertical;min-height:200px;background:#F0FDF4;border-color:#86EFAC}
+.mp-wab{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.mp-wab .btn{display:inline-flex;align-items:center;gap:6px}.mp-wab svg{width:16px;height:16px}
+.mp-sdf{gap:8px;flex-wrap:wrap}
+@media (max-width:640px){.mp-sdf .btn{flex:1;justify-content:center}.mp-wab .btn{flex:1;justify-content:center}}
