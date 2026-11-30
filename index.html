@@ -215,7 +215,7 @@ table.gt{border-collapse:separate;border-spacing:0;font-size:11px;width:100%;min
 .lvt td{padding:7px 10px;border-top:1px solid var(--line)}
 @media (min-width:960px){.ktiles{grid-template-columns:repeat(4,minmax(0,1fr))}.kt b{font-size:28px}}
 </style>
-<link rel="stylesheet" href="ppt.css?v=37">
+<link rel="stylesheet" href="ppt.css?v=38">
 </head>
 <body class="locked">
 
@@ -263,7 +263,7 @@ table.gt{border-collapse:separate;border-spacing:0;font-size:11px;width:100%;min
 <script src="matpom.js?v=36"></script>
 <script src="memo.js?v=36"></script>
 <script src="shot.js?v=36"></script>
-<script src="artikel.js?v=21"></script>
+<script src="artikel.js?v=38"></script>
 <script src="foto.js?v=18"></script>
 <script>
 'use strict';
@@ -1065,15 +1065,16 @@ function vCek() {
   if (C.sig != null && C.sig !== artSig(C.month)) h += '<section class="panel"><div class="note warn" style="margin:0"><b>List artikel baru saja diperbarui HO.</b> Hasil di bawah masih memakai list lama, unggah ulang file Export by Bin supaya list terbaru ikut dicek.</div></section>';
   if (st.siteCode && st.siteCode !== String(App.site.code)) h += '<section class="panel"><div class="note warn" style="margin:0">File ini dari toko <b>' + esc(st.loc) + '</b>, bukan toko kamu (' + esc(App.site.code) + '). Hasil tetap ditampilkan.</div></section>';
   h += '<section class="panel"><div class="ph"><h2>Hasil cek</h2><span class="sub" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(st.loc || C.file) + '</span></div>'
-    + '<div class="ktiles"><div class="kt"><span>SKU promo di toko</span><b>' + R.tot.sku.toLocaleString('id-ID') + '</b><small>dari ' + R.tot.allSku.toLocaleString('id-ID') + ' SKU berstok</small></div>'
+    + '<div class="ktiles"><div class="kt"><span>Generic promo di toko</span><b>' + R.tot.gen.toLocaleString('id-ID') + '</b><small>' + R.tot.sku.toLocaleString('id-ID') + ' SKU (warna/size) · dari ' + R.tot.allSku.toLocaleString('id-ID') + ' SKU berstok</small></div>'
     + '<div class="kt ok"><span>Pcs terdisplay</span><b>' + R.tot.disp.toLocaleString('id-ID') + '</b><small>Sales Area & POS</small></div>'
     + '<div class="kt"><span>Pcs di gudang</span><b>' + R.tot.wh.toLocaleString('id-ID') + '</b><small>Warehouse</small></div>'
-    + '<div class="kt warn"><span>SKU belum display</span><b>' + R.tot.belum.toLocaleString('id-ID') + '</b><small>ada di gudang, 0 di display</small></div></div>'
+    + '<div class="kt warn"><span>Generic belum display</span><b>' + R.tot.belum.toLocaleString('id-ID') + '</b><small>ada di gudang, tak satu pun warna/size di display</small></div></div>'
+    + '<p class="small muted" style="margin:8px 0 0">Status display dihitung per <b>generic</b> (9 digit pertama, mis. 910010962): generic dianggap <b>terdisplay</b> bila ada warna/size apa pun di area display.</p>'
     + '<button class="btn primary block" data-cek="print" style="margin-top:12px">' + svg('download').replace('<svg ', '<svg style="width:18px;height:18px;vertical-align:-4px;margin-right:6px" ') + 'Export siap print A4 (per promo)</button>'
     + '<div class="small muted" style="margin-top:6px;text-align:center">Kolom: lokasi bin, qty stock, harga awal, diskon, harga setelah diskon · 1 sheet per promo</div>'
     + '<button class="btn block" data-cek="export" style="margin-top:8px">Export data lengkap (analisa)</button>'
-    + '<div class="cwrap" style="margin-top:14px"><table class="ctbl"><thead><tr><th>List</th><th class="r">Artikel</th><th class="r">SKU ada</th><th class="r">Display</th><th class="r">Gudang</th><th class="r">Belum display</th><th class="r">Tanpa stok</th></tr></thead><tbody>'
-    + R.per.map(function (p, i) { return '<tr class="lk" data-cek="li:' + i + '"><td><b>' + esc(p.name) + '</b>' + (p.promoId ? '<div class="small muted">' + esc(promoTitle(p.promoId)) + '</div>' : '') + '</td><td class="r">' + p.listN + '</td><td class="r">' + p.sku + '</td><td class="r">' + p.disp + '</td><td class="r">' + p.wh + '</td><td class="r" style="color:' + (p.belum ? 'var(--orange-2)' : 'inherit') + ';font-weight:700">' + p.belum + '</td><td class="r">' + p.kosong + '</td></tr>'; }).join('')
+    + '<div class="cwrap" style="margin-top:14px"><table class="ctbl"><thead><tr><th>List</th><th class="r">Artikel</th><th class="r">Generic ada</th><th class="r">Display</th><th class="r">Gudang</th><th class="r">Generic belum display</th><th class="r">Tanpa stok</th></tr></thead><tbody>'
+    + R.per.map(function (p, i) { return '<tr class="lk" data-cek="li:' + i + '"><td><b>' + esc(p.name) + '</b>' + (p.promoId ? '<div class="small muted">' + esc(promoTitle(p.promoId)) + '</div>' : '') + '</td><td class="r">' + p.listN + '</td><td class="r">' + p.gen + '<div class="small muted">' + p.sku + ' SKU</div></td><td class="r">' + p.disp + '</td><td class="r">' + p.wh + '</td><td class="r" style="color:' + (p.belum ? 'var(--orange-2)' : 'inherit') + ';font-weight:700">' + p.belum + '</td><td class="r">' + p.kosong + '</td></tr>'; }).join('')
     + '</tbody></table></div><p class="small muted" style="margin:8px 0 0">"Tanpa stok" = kode di list yang tidak ditemukan di stok toko. Daftarnya ada di file Export Excel.</p></section>';
   var rows = R.found.filter(function (x) {
     if (f.st && x.st !== f.st) return false;
@@ -1081,6 +1082,30 @@ function vCek() {
     if (f.q) { var q = f.q.toLowerCase(); if ((x.it.sku + ' ' + x.it.name + ' ' + x.it.bins.map(function (b) { return b.bin; }).join(' ')).toLowerCase().indexOf(q) < 0) return false; }
     return true;
   });
+  // kelompokkan per generic (9 digit): 1 kartu = 1 generic, warna/size jadi rincian
+  var GM = {}, grows = [];
+  rows.forEach(function (x) {
+    var g = GM[x.it.gen];
+    if (!g) { var T0 = (R.gens && R.gens[x.it.gen]) || {}; g = GM[x.it.gen] = { it: x.it, gen: x.it.gen, st: x.st, v: [], hits: [], hk: {}, pr: x.pr, bins: {}, disp: T0.disp || 0, wh: T0.wh || 0, dmg: T0.dmg || 0 }; grows.push(g); }
+    g.v.push(x); if (!g.pr && x.pr) g.pr = x.pr;
+    if (x.it.disp > 0 && !(g.it.disp > 0)) g.it = x.it;
+    x.hits.forEach(function (hh) { if (!g.hk[hh[0]]) { g.hk[hh[0]] = 1; g.hits.push(hh); } });
+    x.it.bins.forEach(function (b) { g.bins[b.bin] = (g.bins[b.bin] || 0) + b.qty; });
+  });
+  var genHtml = function (g) {
+    var it = g.it, cols = {}; g.v.forEach(function (x) { if (x.it.color) cols[x.it.color] = 1; });
+    var nc = Object.keys(cols).length;
+    var vv = g.v.slice().sort(function (a, b) { return String(a.it.color).localeCompare(String(b.it.color)) || String(a.it.size).localeCompare(String(b.it.size), 'id', { numeric: true }); }).map(function (x) {
+      var c = x.it.disp > 0 ? 'd' : x.it.wh > 0 ? 'w' : 'z';
+      return '<span class="' + c + '" title="' + esc(x.it.sku) + '">' + esc([x.it.color, x.it.size].filter(Boolean).join(' ') || x.it.sku) + ' <i>D' + x.it.disp + ' G' + x.it.wh + '</i></span>';
+    }).join('');
+    return '<div class="crow' + (App.data.foto ? ' hasf' : '') + '">' + fotoThumb(it.gen + '.' + it.color, it.base || it.name, 'Generic ' + g.gen, priceTxtPlain(g.pr)) + '<div><b>' + esc(it.base || it.name) + '</b><div class="sub">Generic <b>' + esc(g.gen) + '</b> · ' + (nc ? nc + ' warna · ' : '') + g.v.length + ' SKU</div>'
+      + priceBlock(g.pr)
+      + '<div class="lc">' + g.hits.slice(0, 4).map(function (hh) { return '<span>' + esc(C.lists[hh[0]].name) + '</span>'; }).join('') + '</div>'
+      + '<div class="vv">' + vv + '</div>'
+      + '<div class="bins">' + Object.keys(g.bins).sort().map(function (b) { return esc(b) + '·' + g.bins[b]; }).join('  ') + '</div></div>'
+      + '<div class="q"><div>Display<b>' + g.disp + '</b></div><div>Gudang<b>' + g.wh + '</b></div>' + (g.dmg ? '<div>Damage<b>' + g.dmg + '</b></div>' : '') + TG[g.st] + '</div></div>';
+  };
   var rowHtml = function (x) {
         var it = x.it;
         return '<div class="crow' + (App.data.foto ? ' hasf' : '') + '">' + fotoThumb(it.gen + '.' + it.color, it.base || it.name, it.sku + (it.color ? ' · ' + it.color : '') + (it.size ? ' · ' + it.size : ''), priceTxtPlain(x.pr)) + '<div><b>' + esc(it.base || it.name) + '</b><div class="sub">' + esc(it.sku) + (it.color ? ' · ' + esc(it.color) : '') + (it.size ? ' · ' + esc(it.size) : '') + '</div>'
@@ -1089,16 +1114,16 @@ function vCek() {
           + '<div class="bins">' + it.bins.map(function (b) { return esc(b.bin) + '·' + b.qty; }).join('  ') + '</div></div>'
           + '<div class="q"><div>Display<b>' + it.disp + '</b></div><div>Gudang<b>' + it.wh + '</b></div>' + (it.dmg ? '<div>Damage<b>' + it.dmg + '</b></div>' : '') + TG[x.st] + '</div></div>';
   };
-  var view = f.view || 'mc', lim = f.more ? rows.length : 80, TG = { disp: '<span class="tg ok">Terdisplay</span>', wh: '<span class="tg warm">Belum display</span>', dmg: '<span class="tg hot">Damage saja</span>', nol: '<span class="tg">Stok 0</span>' };
-  h += '<section class="panel"><div class="ph"><h2>Detail SKU</h2><span class="sub">' + rows.length + ' SKU</span></div>'
+  var view = f.view || 'mc', lim = f.more ? grows.length : 80, TG = { disp: '<span class="tg ok">Terdisplay</span>', wh: '<span class="tg warm">Belum display</span>', dmg: '<span class="tg hot">Damage saja</span>', nol: '<span class="tg">Stok 0</span>' };
+  h += '<section class="panel"><div class="ph"><h2>Detail generic</h2><span class="sub">' + grows.length + ' generic · ' + rows.length + ' SKU</span></div>'
     + '<div class="mcbar"><div class="seg">' + [['mc', 'Kelompok MC'], ['list', 'Daftar']].map(function (o) { return '<button data-cek="view:' + o[0] + '" class="' + (view === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>'
     + (view === 'mc' ? '<span class="mcact"><button class="btn sm" data-cek="open:1">Buka semua</button><button class="btn sm" data-cek="open:0">Tutup semua</button></span>' : '') + '</div>'
-    + '<div class="seg" style="margin-bottom:8px">' + [['', 'Semua'], ['wh', 'Belum display'], ['disp', 'Terdisplay'], ['dmg', 'Damage']].map(function (o) { return '<button data-cek="st:' + o[0] + '" class="' + (f.st === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>'
+    + '<div class="seg" style="margin-bottom:8px">' + [['', 'Semua'], ['wh', 'Generic belum display'], ['disp', 'Generic terdisplay'], ['dmg', 'Damage']].map(function (o) { return '<button data-cek="st:' + o[0] + '" class="' + (f.st === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>'
     + '<div class="cfil"><select class="inp" id="cekL" style="flex:0 1 220px"><option value="">Semua list</option>' + C.lists.map(function (l, i) { return '<option value="' + i + '"' + (String(f.li) === String(i) ? ' selected' : '') + '>' + esc(l.name) + '</option>'; }).join('') + '</select>'
     + '<input class="inp" id="cekQ" type="search" placeholder="Cari SKU, nama, atau bin…" value="' + esc(f.q) + '"></div>'
-    + (view === 'mc' ? mcTree(rows, rowHtml) : rows.slice(0, lim).map(rowHtml).join(''))
-    + (view !== 'mc' && rows.length > lim ? '<button class="btn block" data-cek="more" style="margin-top:12px">Tampilkan semua (' + rows.length + ')</button>' : '')
-    + (rows.length ? '' : '<div class="empty" style="margin-top:8px">Tidak ada SKU yang cocok dengan filter.</div>') + '</section>';
+    + (view === 'mc' ? mcTree(grows, genHtml) : grows.slice(0, lim).map(genHtml).join(''))
+    + (view !== 'mc' && grows.length > lim ? '<button class="btn block" data-cek="more" style="margin-top:12px">Tampilkan semua (' + grows.length + ')</button>' : '')
+    + (grows.length ? '' : '<div class="empty" style="margin-top:8px">Tidak ada generic yang cocok dengan filter.</div>') + '</section>';
   return h;
 }
 async function readCek(f) {
@@ -1118,7 +1143,7 @@ async function readCek(f) {
     App.cekF = { st: '', li: '', q: '', more: 0, view: 'mc' }; App.cekOpen = {}; App.cekAll = undefined;
     setTimeout(function () { loadFotoFor(R.found.map(function (x) { return x.it.gen + '.' + x.it.color; })); }, 50);
     render();
-    toast(R.tot.sku + ' SKU promo ditemukan di stok toko.');
+    toast(R.tot.gen + ' generic promo (' + R.tot.sku + ' SKU) ditemukan di stok toko.');
   } catch (e) { if (st) st.innerHTML = '<span style="color:var(--bad)">' + esc(e.message || String(e)) + '</span>'; }
 }
 document.addEventListener('click', function (e) {
@@ -1256,7 +1281,7 @@ function mcSort(a, b) { return (a === 'Tanpa MC') - (b === 'Tanpa MC') || a.loca
 function mcTree(rows, rowHtml) {
   if (!rows.length) return '';
   var T = {}, node = function () { return { n: 0, d: 0, w: 0, b: 0, ch: {}, rows: [] }; };
-  var add = function (o, x) { o.n++; o.d += x.it.disp; o.w += x.it.wh; if (x.st === 'wh') o.b++; };
+  var add = function (o, x) { o.n++; o.d += x.disp != null ? x.disp : x.it.disp; o.w += x.wh != null ? x.wh : x.it.wh; if (x.st === 'wh') o.b++; };
   rows.forEach(function (x) {
     var a = mcName(x.it.mc2), b = mcName(x.it.mc3), c = mcName(x.it.mc4);
     var A = T[a] = T[a] || node(), B = A.ch[b] = A.ch[b] || node(), C = B.ch[c] = B.ch[c] || node();
@@ -1265,7 +1290,7 @@ function mcTree(rows, rowHtml) {
   var O = App.cekOpen || (App.cekOpen = {}), all = App.cekAll, def = rows.length <= 25 || !!(App.cekF && App.cekF.q);
   var open = function (p) { return O[p] !== undefined ? O[p] : all !== undefined ? all : def; };
   var sum = function (name, o) {
-    return '<span class="mn">' + esc(name) + '</span><span class="ms">' + o.n + ' SKU · display ' + o.d + ' · gudang ' + o.w + '</span>'
+    return '<span class="mn">' + esc(name) + '</span><span class="ms">' + o.n + ' generic · display ' + o.d + ' · gudang ' + o.w + '</span>'
       + (o.b ? '<span class="mb">' + o.b + ' belum display</span>' : '<span class="mb ok">semua terdisplay</span>');
   };
   return Object.keys(T).sort(mcSort).map(function (a) {
