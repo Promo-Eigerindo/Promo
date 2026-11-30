@@ -215,7 +215,7 @@ table.gt{border-collapse:separate;border-spacing:0;font-size:11px;width:100%;min
 .lvt td{padding:7px 10px;border-top:1px solid var(--line)}
 @media (min-width:960px){.ktiles{grid-template-columns:repeat(4,minmax(0,1fr))}.kt b{font-size:28px}}
 </style>
-<link rel="stylesheet" href="ppt.css?v=35">
+<link rel="stylesheet" href="ppt.css?v=36">
 </head>
 <body class="locked">
 
@@ -260,8 +260,9 @@ table.gt{border-collapse:separate;border-spacing:0;font-size:11px;width:100%;min
 <script src="config.js"></script>
 <script src="icons.js?v=33"></script>
 <script src="slide.js?v=19"></script>
-<script src="matpom.js?v=35"></script>
-<script src="shot.js?v=35"></script>
+<script src="matpom.js?v=36"></script>
+<script src="memo.js?v=36"></script>
+<script src="shot.js?v=36"></script>
 <script src="artikel.js?v=21"></script>
 <script src="foto.js?v=18"></script>
 <script>
@@ -339,6 +340,7 @@ function api(a, extra) {
   return fetchT(u.toString(), { redirect: 'follow' }, 45000).then(readJson).then(chk);
 }
 if (window.Shot) Shot.who = function () { return App.admin ? 'Admin · ' + (App.site.name || '') : App.ho ? 'HO · ' + (App.site.name || App.site.code || '') : (App.site.code || '') + ' · ' + (App.site.name || ''); };
+if (window.AR) AR.setup({ api: api, post: post, toast: toast, data: function () { return App.data; }, setData: function (a) { App.data.arsip = a; } });
 if (window.MP) MP.setup({ api: api, post: post, toast: toast,
   role: function () { return App.admin ? 'admin' : App.ho ? 'ho' : 'site'; },
   me: function () { return App.site || {}; },
@@ -494,7 +496,7 @@ function liveSites() { return (App.online || []).filter(function (o) { return o.
 /* --------------------------------------------------------- navigasi - */
 var NAV = [['home', 'Beranda', 'home'], ['kalender', 'Kalender', 'cal'], ['jalan', 'Hari ini', 'zap'], ['info', 'Info', 'info'], ['artikel', 'Check artikel', 'sheet']];
 var SNAV = [['home', 'Beranda', 'home'], ['jalan', 'Promo hari ini', 'zap'], ['kalender', 'Kalender', 'cal'], ['semua', 'Semua promo', 'list'],
-            ['memo', 'Memo & update', 'memo'], ['materi', 'Materi promo', 'folder'], ['monitor', 'Monitoring materi', 'chart'], ['info', 'Info tambahan', 'info'], ['artikel', 'Check artikel promo', 'sheet'], ['cek', 'Cek stok promo', 'search']];
+            ['memo', 'Arsip memo', 'memo'], ['materi', 'Materi promo', 'folder'], ['monitor', 'Monitoring materi', 'chart'], ['info', 'Info tambahan', 'info'], ['artikel', 'Check artikel promo', 'sheet'], ['cek', 'Cek stok promo', 'search']];
 function go(v, extra) {
   App.view = v; if (extra) Object.assign(App, extra);
   var h = '#' + v; if (location.hash !== h) history.pushState(null, '', h);
@@ -504,7 +506,7 @@ function readHash() { var v = (location.hash || '').slice(1); if (['home', 'jala
 window.addEventListener('popstate', function () { closeDrawer(); readHash(); if (App.data) render(); });
 
 function renderChrome() {
-  var memoN = monthMemos().length, live = liveSites().length, infoN = infoCount();
+  var memoN = window.AR ? AR.newCount() : 0, live = liveSites().length, infoN = infoCount();
   $('#bnav').innerHTML = NAV.map(function (n) {
     if (n[0] === 'jalan') return '<button class="fab' + (App.view === 'jalan' ? ' on' : '') + '" data-go="jalan"><span class="d">' + svg('zap') + '</span><span>' + n[1] + '</span></button>';
     var b = n[0] === 'info' && infoN ? '<span class="bd">' + infoN + '</span>' : '';
@@ -519,7 +521,7 @@ function renderChrome() {
     : App.admin
     ? 'Masuk sebagai<b><span class="admtag">ADMIN</span>' + esc(App.site.name) + '</b><a class="btn sm block" href="admin.html" style="display:block;text-align:center;text-decoration:none;margin-top:10px">Buka halaman admin</a><button class="btn sm block" id="sOut">Keluar</button>'
     : 'Masuk sebagai<b>' + esc(App.site.code) + (App.site.name ? ' · ' + esc(App.site.name) : '') + '</b><button class="btn sm block" id="sOut">Keluar</button>';
-  var TT = { home: 'Beranda', jalan: 'Promo hari ini', kalender: 'Kalender promo', semua: 'Semua promo', memo: 'Memo & update', materi: 'Materi promo', monitor: 'Monitoring materi', info: 'Info tambahan', artikel: 'Check artikel promo', cek: 'Cek stok promo', akun: 'Siapa online' };
+  var TT = { home: 'Beranda', jalan: 'Promo hari ini', kalender: 'Kalender promo', semua: 'Semua promo', memo: 'Arsip memo', materi: 'Materi promo', monitor: 'Monitoring materi', info: 'Info tambahan', artikel: 'Check artikel promo', cek: 'Cek stok promo', akun: 'Siapa online' };
   $('#tbTitle').innerHTML = esc(TT[App.view] || 'Beranda') + '<small>' + (App.ho ? 'HO · ' + esc(App.site.name || '') : App.admin ? 'ADMIN · ' + esc(App.site.name || '') : esc(App.site.code + ' · ' + (App.site.name || ''))) + (App.month ? ' · Juknis ' + fmtMonth(App.month) : '') + '</small>';
   var onl = live + liveHO().length + (App.online || []).filter(function (o) { return o.kind === 'admin' && o.ago < 180 && !(App.admin && o.name === App.site.name); }).length;
   $('#tbOnline').innerHTML = '<span class="dot"></span>' + onl + ' online';
@@ -532,7 +534,7 @@ function render() {
   document.title = CFG.BRAND || 'Promo Eigerindo';
   renderChrome();
   var fn = { home: vHome, jalan: vJalan, kalender: vKalender, semua: vSemua, memo: vMemo, materi: vMateri, monitor: vMonitor, info: vInfo, artikel: vArtikel, cek: vCek, akun: vAkun }[App.view] || vHome;
-  $('#view').innerHTML = fn() + slideFoot({ home: 'RINGKASAN', jalan: 'PROMO HARI INI', kalender: 'KALENDER PROMO', semua: 'SEMUA PROMO', memo: 'MEMO & UPDATE', materi: 'MATERI PROMO', monitor: 'MONITORING PEMASANGAN MATERI', info: 'INFO TAMBAHAN', artikel: 'CHECK ARTIKEL PROMO', cek: 'CEK STOK PROMO', akun: 'TOKO ONLINE' }[App.view] || '');
+  $('#view').innerHTML = fn() + slideFoot({ home: 'RINGKASAN', jalan: 'PROMO HARI INI', kalender: 'KALENDER PROMO', semua: 'SEMUA PROMO', memo: 'ARSIP MEMO', materi: 'MATERI PROMO', monitor: 'MONITORING PEMASANGAN MATERI', info: 'INFO TAMBAHAN', artikel: 'CHECK ARTIKEL PROMO', cek: 'CEK STOK PROMO', akun: 'TOKO ONLINE' }[App.view] || '');
 }
 function slideFoot(sec) {
   return '<footer class="pfoot"><span>EIGER ADVENTURE &nbsp;|&nbsp; JUKNIS PROMO ' + esc(fmtMonth(App.month).toUpperCase()) + (sec ? ' &nbsp;|&nbsp; ' + esc(sec) : '') + '</span><img src="img/logo-white.png" alt="Eigerindo MPI"></footer>';
@@ -560,7 +562,7 @@ function vHome() {
     ['semua', 'Semua promo', 'list', '#1E40AF', '#E8EDFB', 0],
     ['cek', 'Cek stok promo', 'search', '#E8500A', '#FDEFE7', 0],
     ['artikel', 'Check artikel promo', 'sheet', '#107C41', '#E7F4EC', 0],
-    ['memo', 'Memo & update', 'memo', '#AD1457', '#FBE7EF', memos.length],
+    ['memo', 'Arsip memo', 'memo', '#AD1457', '#FBE7EF', window.AR ? AR.newCount() : 0],
     ['materi', 'Materi promo', 'folder', '#B45309', '#FEF3E2', materiOf(App.month) ? 0 : 0],
     ['info', 'Info tambahan', 'info', '#6A1B9A', '#F3E8FA', infoCount()]
   ];
@@ -584,7 +586,9 @@ function vHome() {
     + (S.on.length ? '<div class="hscroll">' + S.on.map(promoCard).join('') + '</div>' : '<div class="empty">Tidak ada promo yang berjalan hari ini.</div>') + '</section>';
   h += '<section class="panel"><div class="ph"><h2>Akan berjalan</h2><button class="more" data-go="jalan" data-tab="soon">Selengkapnya</button></div>'
     + (S.soon.length ? '<div class="hscroll">' + S.soon.map(promoCard).join('') + '</div>' : '<div class="empty">Belum ada promo berikutnya di bulan ini.</div>') + '</section>';
-  if (memos.length) h += '<section class="panel"><div class="ph"><h2>Memo terbaru</h2><button class="more" data-go="memo">Selengkapnya</button></div>' + memoCard(memos[memos.length - 1]) + '</section>';
+  var AL = ((App.data.arsip) || []).slice(0, 3);
+  if (AL.length && window.AR) h += '<section class="panel"><div class="ph"><h2>Memo terbaru</h2><button class="more" data-go="memo">Semua memo</button></div><div class="ar-gb">' + AL.map(AR.rowHtml).join('') + '</div></section>';
+  else if (memos.length) h += '<section class="panel"><div class="ph"><h2>Memo terbaru</h2><button class="more" data-go="memo">Selengkapnya</button></div>' + memoCard(memos[memos.length - 1]) + '</section>';
   return h;
 }
 /* papan "Ringkasan Program Promo" seperti slide 2 juknis */
@@ -724,10 +728,7 @@ function vInfo() {
   return h + '</section>';
 }
 function vMemo() {
-  var m = monthMemos(), B = App.data.bulan[App.month] || {};
-  return '<section class="sheet">' + head('Memo & update', fmtMonth(App.month))
-    + (B.fileMemo ? '<div class="xl" style="margin-bottom:12px"><a href="' + esc(B.fileMemo) + '" target="_blank" rel="noopener"><span class="x" style="background:var(--orange-tint);color:var(--orange-2)">' + svg('file') + '</span><span><b>File memo</b><small>buka dokumen asli</small></span><span class="go">' + svg('ext') + '</span></a></div>' : '')
-    + (m.length ? m.slice().reverse().map(memoCard).join('') : '<div class="empty">Belum ada memo bulan ini.</div>') + '</section>';
+  return '<section class="sheet">' + head('Arsip memo', 'Kumpulan memo promo per tahun & bulan') + '<div data-arsip></div></section>';
 }
 function vArtikel() {
   var rows = [], B = App.data.bulan[App.month] || {};
