@@ -507,7 +507,7 @@
     var T = build(R);
     if (!SH.reg || SH.cid !== R.camp.id) { SH.cid = R.camp.id; SH.reg = {}; SH.br = {}; T.regs.forEach(function (G) { SH.reg[G.name] = true; G.branches.forEach(function (B) { SH.br[G.name + '|' + B.name] = true; }); }); }
     var L = SH.lvl;
-    var h = '<div class="mp-ovb mp-sd" role="dialog" aria-label="Screenshot rekap"><div class="mp-ovh"><span>' + svg('camera') + ' Screenshot rekap · ' + esc(R.camp.name) + '</span><button aria-label="Tutup" data-mpx>' + svg('x') + '</button></div><div class="mp-sdb">'
+    var h = '<div class="mp-ovb mp-sd" role="dialog" aria-label="Screenshot rekap"><div class="mp-ovh"><span>' + svg('camera') + ' Screenshot & reminder WA · ' + esc(R.camp.name) + '</span><button aria-label="Tutup" data-mpx>' + svg('x') + '</button></div><div class="mp-sdb">'
       + '<h4>Level</h4><div class="mp-lv">' + LV.map(function (x) { return '<label class="' + (L === x[0] ? 'on' : '') + '"><input type="radio" name="mplv" value="' + x[0] + '"' + (L === x[0] ? ' checked' : '') + '><span><b>' + x[1] + '</b><small>' + x[2] + '</small></span></label>'; }).join('') + '</div>';
     if (L === 'reg') {
       h += '<h4>Pilih regional <button class="lnk" data-shall="1">Semua</button> · <button class="lnk" data-shall="0">Kosongkan</button></h4><div class="mp-ar">'
@@ -525,9 +525,15 @@
     var sp = L === 'branch' ? [['', 'Tidak, 1 gambar'], ['br', '1 gambar per branch (disarankan)']] : [['', 'Tidak, 1 gambar'], ['reg', '1 gambar per regional']];
     h += '<h4>Pilihan</h4><div class="mp-op">'
       + '<label class="mp-sel">Pisah gambar <select class="inp" data-shsplit>' + sp.map(function (o) { return '<option value="' + o[0] + '"' + (SH.split === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>'
-      + (L === 'branch' ? '<label><input type="checkbox" data-shopt="kurang"' + (SH.kurang ? ' checked' : '') + '>Toko: hanya yang belum 100%</label>' : '')
+      + (L === 'branch' ? '<label class="mp-kur' + (SH.kurang ? ' on' : '') + '"><input type="checkbox" data-shopt="kurang"' + (SH.kurang ? ' checked' : '') + '><span><b>Tampilkan hanya toko yang BELUM 100%</b><small>Cocok untuk menagih toko yang belum lapor / belum lengkap</small></span></label>' : '')
       + '<label><input type="checkbox" data-shopt="alasan"' + (SH.alasan ? ' checked' : '') + '>Sertakan ringkasan alasan tidak pasang</label></div>';
-    h += '</div><div class="mp-sdf"><button class="btn primary" data-shgo>' + svg('camera') + 'Buat screenshot</button></div></div>';
+    if (SH.txt) {
+      var tx = waText(R, T);
+      h += '<div class="mp-wa" id="mpWa"><h4>Teks reminder WA <small>' + tx.n + ' toko belum 100% · bisa diedit sebelum disalin</small></h4>'
+        + (tx.n ? '<textarea class="inp" rows="12" data-watxt>' + esc(tx.text) + '</textarea><div class="mp-wab"><button class="btn primary" data-wacopy>' + svg('check') + 'Salin teks</button><button class="btn" data-wasend>' + svg('ext') + 'Kirim ke WhatsApp</button></div>'
+               : '<div class="nt-e">✅ Semua toko di area terpilih sudah 100%. Tidak ada yang perlu ditagih.</div>') + '</div>';
+    }
+    h += '</div><div class="mp-sdf"><button class="btn" data-shtxt>' + svg('memo') + (SH.txt ? 'Perbarui teks WA' : 'Teks reminder WA') + '</button><button class="btn primary" data-shgo>' + svg('camera') + 'Buat screenshot</button></div></div>';
     var ov = document.querySelector('.mp-ov[data-mpsd]');
     if (!ov) { ov = document.createElement('div'); ov.className = 'mp-ov'; ov.setAttribute('data-mpsd', 1); document.body.appendChild(ov); ov.addEventListener('click', function (e) { if (e.target === ov || e.target.closest('[data-mpx]')) ov.remove(); }); }
     var keep = ov.querySelector('.mp-sdb'), y = keep ? keep.scrollTop : 0;
@@ -574,11 +580,34 @@
     h += '<p class="mp-leg">' + (L === 'branch' ? '<span class="mp-ch g">✓</span> terpasang <span class="mp-ch a">!</span> tidak pasang + alasan <span class="mp-ch r">✕</span> belum lapor · ' : '') + '% = sudah lapor ÷ materi wajib (tidak pasang + alasan dihitung sudah lapor)</p></div>';
     return h;
   }
-  async function shotGo(btn) {
-    var R = REKAP[MON_ST.cid], T = build(R), L = SH.lvl;
-    var regs = T.regs.filter(function (G) { return L === 'nat' || SH.reg[G.name] || L === 'branch'; }).map(function (G) {
+  function selRegs(T) {
+    var L = SH.lvl;
+    return T.regs.filter(function (G) { return L === 'nat' || SH.reg[G.name] || L === 'branch'; }).map(function (G) {
       return { name: G.name, _all: G.branches.length, branches: G.branches.filter(function (B) { return L !== 'branch' || SH.br[G.name + '|' + B.name]; }) };
     }).filter(function (G) { return G.branches.length; });
+  }
+  /* teks reminder WA: toko belum 100% di area terpilih, dikelompokkan per branch */
+  function waText(R, T) {
+    var c = R.camp, regs = selRegs(T), n = 0, body = [];
+    regs.forEach(function (G) { G.branches.forEach(function (B) {
+      var L = B.stores.filter(function (s) { return s.sc.need && ratio(s.sc.all) < 1; });
+      if (!L.length) return; n += L.length;
+      body.push('*' + G.name + ' · ' + B.name + '*');
+      L.forEach(function (s) { body.push(s.code + ' ' + String(s.name).replace(new RegExp('^' + s.code + '\\s*-?\\s*'), '').replace(/^EIGER\s+/i, '') + ' - ' + Math.floor(ratio(s.sc.all) * 100) + '%' + (s.sc.lapor ? '' : ' (belum lapor)')); });
+      body.push('');
+    }); });
+    var web = new URL('./', location.href).href.replace(/\/$/, '');
+    var dl = c.deadline ? daysTo(c.deadline) : null;
+    var text = 'Rekap pemasangan materi *' + c.name + '* yang belum 100% sebagai berikut:'
+      + (c.deadline ? '\n_Batas lapor: ' + fmtD(c.deadline) + (dl == null ? '' : dl > 0 ? ' (' + dl + ' hari lagi)' : dl === 0 ? ' (HARI INI)' : ' (sudah lewat ' + (-dl) + ' hari)') + '_' : '')
+      + '\n\n' + body.join('\n')
+      + '\nHarap segera menyelesaikannya pada web ' + web
+      + '\n\nToko yang sudah selesai mohon balas ✅ di grup ini. Terima kasih 🙏';
+    return { n: n, text: text };
+  }
+  async function shotGo(btn) {
+    var R = REKAP[MON_ST.cid], T = build(R), L = SH.lvl;
+    var regs = selRegs(T);
     if (!regs.length) { C.toast(L === 'reg' ? 'Pilih minimal 1 regional.' : 'Pilih minimal 1 branch.'); return; }
     var totalAll = regs.length === T.regs.length && regs.every(function (G) { return G.branches.length === G._all; });
     btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Menyiapkan…';
@@ -594,8 +623,23 @@
     } catch (e) { C.toast(e.message || 'Screenshot gagal.', 6000); reset(); }
   }
   document.addEventListener('click', function (e) {
-    var t = e.target.closest && e.target.closest('[data-mpshot],[data-shall],[data-shop],[data-shgo]'); if (!t) return;
-    if (t.dataset.mpshot != null) { needShot(); shotDlg(); return; }
+    var t = e.target.closest && e.target.closest('[data-mpshot],[data-shall],[data-shop],[data-shgo],[data-shtxt],[data-wacopy],[data-wasend]'); if (!t) return;
+    if (t.dataset.mpshot != null) { needShot(); SH.txt = false; shotDlg(); return; }
+    if (t.dataset.wacopy != null || t.dataset.wasend != null) {
+      var ta = document.querySelector('[data-watxt]'), v = ta ? ta.value : '';
+      if (t.dataset.wasend != null) { window.open('https://wa.me/?text=' + encodeURIComponent(v), '_blank'); return; }
+      var ok = function () { C.toast('Teks disalin. Tempel (paste) di grup WhatsApp.', 4000); t.innerHTML = svg('check') + 'Tersalin ✓'; };
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(v).then(ok, function () { ta.select(); document.execCommand('copy'); ok(); });
+      else { ta.select(); document.execCommand('copy'); ok(); }
+      return;
+    }
+    if (t.dataset.shtxt != null) {
+      var R0 = REKAP[MON_ST.cid], T0 = build(R0);
+      if (!selRegs(T0).length) { C.toast(SH.lvl === 'reg' ? 'Pilih minimal 1 regional.' : 'Pilih minimal 1 branch.'); return; }
+      SH.txt = true; shotDlg();
+      var w = document.getElementById('mpWa'), b = document.querySelector('.mp-sdb'); if (w && b) b.scrollTop = w.offsetTop - 10;
+      return;
+    }
     if (t.dataset.shgo != null) { shotGo(t); return; }
     var T = build(REKAP[MON_ST.cid]);
     if (t.dataset.shall != null) { var on = t.dataset.shall === '1'; T.regs.forEach(function (G) { SH.reg[G.name] = on; G.branches.forEach(function (B) { SH.br[G.name + '|' + B.name] = on; }); }); }
