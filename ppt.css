@@ -673,3 +673,24 @@ a.mp-ch{text-decoration:none;cursor:pointer;font-size:11px}
 .mpr .mp-t th:first-child{width:40%}
 .mpr .mp-chs{flex-wrap:nowrap}
 .mpr .mp-t tr.mp-st th{font-size:12px}
+
+/* ---------- notifikasi (lonceng) */
+#tbBell svg{width:20px;height:20px}
+#tbBell.has svg{animation:ntring 2.4s ease-in-out 1}
+@keyframes ntring{0%,60%,100%{transform:rotate(0)}10%,30%{transform:rotate(14deg)}20%,40%{transform:rotate(-14deg)}}
+#tbBell .bd{background:#E11D48;box-shadow:0 0 0 2px #0B2D5B}
+.nt-pop{position:fixed;top:64px;right:12px;width:min(400px,calc(100vw - 24px));max-height:min(70vh,560px);overflow:auto;background:#fff;border-radius:12px;box-shadow:0 18px 50px rgba(2,12,35,.35);z-index:120;border:1px solid #E2E8F0}
+.nt-h{padding:14px 16px 10px;border-bottom:1px solid #EEF2F7;position:sticky;top:0;background:#fff}
+.nt-h b{display:block;font-size:15px;color:#0B2D5B}.nt-h span{font-size:12px;color:#64748B}
+.nt-e{padding:22px 16px;text-align:center;color:#334155;font-size:13.5px}
+.nt-i{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;border:0;border-bottom:1px solid #F1F5F9;background:#fff;padding:12px 14px;font:inherit;cursor:pointer;border-left:4px solid #F59E0B}
+.nt-i:hover{background:#F8FAFC}.nt-i.late{border-left-color:#E11D48;background:#FFF5F7}.nt-i.soon{border-left-color:#F97316}
+.nt-ic{flex:none;width:34px;height:34px;border-radius:9px;background:#FEF3C7;color:#B45309;display:grid;place-items:center}.nt-i.late .nt-ic{background:#FFE4E6;color:#BE123C}
+.nt-ic svg{width:18px;height:18px}
+.nt-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.nt-t b{font-size:13.5px;color:#0F172A;line-height:1.3}.nt-t small{font-size:12.5px;color:#475569;line-height:1.4}.nt-t small em{font-style:normal;font-weight:700;color:#B45309}
+.nt-i.late .nt-t small em{color:#BE123C}
+.nt-t i{font-style:normal;font-size:11.5px;font-weight:700;color:#64748B}.nt-i.late .nt-t i{color:#BE123C}.nt-i.soon .nt-t i{color:#C2410C}
+.nt-i .go{flex:none;color:#94A3B8;align-self:center}.nt-i .go svg{width:16px;height:16px}
+.nt-f{padding:10px 16px;text-align:center;position:sticky;bottom:0;background:#fff;border-top:1px solid #EEF2F7}
+@media (max-width:640px){.nt-pop{top:58px;right:8px;width:calc(100vw - 16px)}}
