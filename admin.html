@@ -62,7 +62,7 @@ textarea.inp{min-height:80px;resize:vertical}
 .btn.warnb{color:var(--orange-2);border-color:#F3C3A8}
 .btn.warnb:hover{background:var(--orange-tint);border-color:var(--orange)}
 </style>
-<link rel="stylesheet" href="ppt.css?v=35">
+<link rel="stylesheet" href="ppt.css?v=36">
 </head>
 <body class="locked">
 
@@ -78,7 +78,7 @@ textarea.inp{min-height:80px;resize:vertical}
     <div class="err" id="aErr"></div>
     <button type="button" class="btn sm" id="aTest" style="margin-top:4px">Tes koneksi server</button>
     <div class="small muted" id="aTestOut" style="margin-top:8px;line-height:1.5"></div>
-    <div class="small muted" style="margin-top:10px">Versi halaman: 35</div>
+    <div class="small muted" style="margin-top:10px">Versi halaman: 36</div>
   </form>
 </div>
 
@@ -108,8 +108,9 @@ textarea.inp{min-height:80px;resize:vertical}
 <script src="icons.js?v=33"></script>
 <script src="parse.js?v=32"></script>
 <script src="slide.js?v=19"></script>
-<script src="matpom.js?v=35"></script>
-<script src="shot.js?v=35"></script>
+<script src="matpom.js?v=36"></script>
+<script src="memo.js?v=36"></script>
+<script src="shot.js?v=36"></script>
 <script src="artikel.js?v=21"></script>
 <script src="foto.js?v=18"></script>
 <script>
@@ -183,6 +184,7 @@ function post(body) {
 }
 
 if (window.Shot) Shot.who = function () { return 'Admin · ' + ((A.me && A.me.name) || ''); };
+if (window.AR) AR.setup({ api: api, post: post, toast: toast, data: function () { return A.data; }, setData: function (a) { if (A.data) A.data.arsip = a; } });
 if (window.MP) MP.setup({ api: api, post: post, toast: toast, role: function () { return 'admin'; }, me: function () { return { code: 'ADMIN', name: (A.me && A.me.name) || 'Admin' }; },
   camps: function () { return (A.data && A.data.matpom) || []; }, go: function () {}, openMonitor: function (cid) { MP.openCamp(cid); goA('matpom'); } });
 if (window.SlideView) SlideView.fetch = function (ids) { return api('img', { ids: ids.join(',') }).then(function (r) { return r.imgs || {}; }); };
@@ -242,10 +244,11 @@ function boot() {
 
 /* ----------------------------------------------------------- render */
 var ANAV = [['home', 'Beranda', 'home'], ['promo', 'Promo', 'list'], ['terbit', 'Unggah', 'upload'], ['toko', 'Toko', 'store'], ['aktif', 'Aktivitas', 'history']];
-var ASNAV = [['home', 'Beranda', 'home'], ['terbit', 'Unggah juknis', 'upload', 'cta'], ['promo', 'Promo tersimpan', 'list'], ['artikel', 'List artikel promo', 'sheet'], ['foto', 'Foto produk', 'image'], ['materi', 'Materi promo', 'folder'], ['matpom', 'Monitoring materi', 'chart'], ['toko', 'Daftar toko', 'store'], ['aktif', 'Toko & HO online', 'users']];
+var ASNAV = [['home', 'Beranda', 'home'], ['terbit', 'Unggah juknis', 'upload', 'cta'], ['promo', 'Promo tersimpan', 'list'], ['artikel', 'List artikel promo', 'sheet'], ['foto', 'Foto produk', 'image'], ['memo', 'Arsip memo', 'memo'], ['materi', 'Materi promo', 'folder'], ['matpom', 'Monitoring materi', 'chart'], ['toko', 'Daftar toko', 'store'], ['aktif', 'Toko & HO online', 'users']];
 var TITLES = { terbit: ['Unggah & terbitkan', 'Baca juknis, koreksi, lalu terbitkan ke seluruh toko'], promo: ['Promo tersimpan', 'Versi yang sedang dilihat toko'],
   artikel: ['List artikel promo', 'Excel list artikel per bulan, dipakai toko untuk cek stok promo'],
   foto: ['Foto produk', 'File link foto per artikel & warna, tampil di cek stok toko'],
+  memo: ['Arsip memo', 'Upload memo PDF / gambar, tersimpan per tahun & bulan untuk toko'],
   materi: ['Materi promo', 'Link folder materi (KV, desain, video) yang dibuka toko'],
   matpom: ['Monitoring pemasangan materi', 'Toko lapor foto pemasangan, HO & admin pantau % per toko, branch, regional'],
   toko: ['Daftar toko', 'Hanya No Site di sini yang bisa masuk'], aktif: ['Toko & HO online', 'Siapa yang sedang membuka halaman promo'] };
@@ -275,7 +278,7 @@ function render() {
   var v = $('#view');
   if (A.tab === 'home' || !TITLES[A.tab]) { A.tab = 'home'; v.innerHTML = viewHome(); return; }
   var T = TITLES[A.tab];
-  var body = A.tab === 'terbit' ? viewTerbit() : A.tab === 'promo' ? viewPromo() : A.tab === 'artikel' ? viewArtA() : A.tab === 'foto' ? viewFotoA() : A.tab === 'materi' ? viewMateriA() : A.tab === 'matpom' ? viewMatpomA() : A.tab === 'toko' ? viewToko() : viewAktif();
+  var body = A.tab === 'terbit' ? viewTerbit() : A.tab === 'promo' ? viewPromo() : A.tab === 'artikel' ? viewArtA() : A.tab === 'foto' ? viewFotoA() : A.tab === 'materi' ? viewMateriA() : A.tab === 'memo' ? '<div data-arsipadm></div>' : A.tab === 'matpom' ? viewMatpomA() : A.tab === 'toko' ? viewToko() : viewAktif();
   v.innerHTML = '<section class="sheet"><div class="pagehead" style="margin:0"><button class="back" data-go="home" aria-label="Kembali">' + svg('back') + '</button>'
     + '<div><h1>' + T[0] + '</h1><p>' + T[1] + '</p></div></div></section>' + body;
   if (A.tab === 'aktif') loadLog();
@@ -283,7 +286,7 @@ function render() {
 var ATILES = [['terbit', 'Unggah juknis', 'upload', '#E46F3F', '#FDF0EA'], ['promo', 'Promo tersimpan', 'list', '#0F3192', '#EEF2FB'],
   ['toko', 'Daftar toko', 'store', '#107C41', '#E7F4EC'], ['materi', 'Materi promo', 'folder', '#B45309', '#FEF3E2'],
   ['aktif', 'Toko & HO online', 'users', '#1B47C2', '#E6EDFC'], ['foto', 'Foto produk', 'image', '#D81B60', '#FCE4EC'],
-  ['matpom', 'Monitoring materi', 'chart', '#13806F', '#E3F4F0'], ['artikel', 'List artikel', 'sheet', '#C9531F', '#FDF0EA']];
+  ['matpom', 'Monitoring materi', 'chart', '#13806F', '#E3F4F0'], ['artikel', 'List artikel', 'sheet', '#C9531F', '#FDF0EA'], ['memo', 'Arsip memo', 'memo', '#AD1457', '#FBE7EF']];
 function viewHome() {
   var ms = A.data.months, last = ms[ms.length - 1], live = liveA();
   var lp = last ? A.data.promos.filter(function (p) { return p.month === last; }).length : 0;
