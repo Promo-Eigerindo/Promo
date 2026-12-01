@@ -101,7 +101,7 @@
     var ov = document.createElement('div'); ov.className = 'ar-ov'; ov.id = 'arOv';
     var fs = r.files || [];
     var h = '<div class="ar-dr" role="dialog" aria-label="' + esc(r.title) + '"><div class="ar-dh"><span><small>' + fmtM(r.month) + (r.date ? ' · ' + fmtD(r.date) : '') + (r.no ? ' · No. ' + esc(r.no) : '') + '</small><b>' + esc(r.title) + '</b></span>'
-      + '<button class="ar-x" data-arx aria-label="Tutup">' + svg('x') + '</button></div><div class="ar-db">';
+      + '<button class="ar-x" data-copylink title="Salin link memo ini" aria-label="Salin link">' + svg('link') + '</button><button class="ar-x" data-arx aria-label="Tutup">' + svg('x') + '</button></div><div class="ar-db">';
     if (r.note) h += '<p class="ar-note">' + esc(r.note) + '</p>';
     if (r.legacy) {
       h += (r.isi.length ? '<ul class="ar-isi">' + r.isi.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '')
@@ -113,10 +113,11 @@
     }
     ov.innerHTML = h + '</div></div>';
     document.body.appendChild(ov); document.body.style.overflow = 'hidden';
+    if (!/admin\.html/.test(location.pathname) && location.hash !== '#memo/' + r.id) history.replaceState(null, '', '#memo/' + encodeURIComponent(r.id));
     ov._r = r; ov._i = 0;
     if (!r.legacy) renderFile(fs[0], ov.querySelector('.ar-view'));
   }
-  function closeV() { var ov = document.querySelector('.ar-ov'); if (ov) { ov.remove(); document.body.style.overflow = ''; } }
+  function closeV() { var ov = document.querySelector('.ar-ov'); if (ov) { ov.remove(); document.body.style.overflow = ''; if (/^#memo\/./.test(location.hash)) history.replaceState(null, '', '#memo'); } }
 
   /* ================================================= ADMIN */
   function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
