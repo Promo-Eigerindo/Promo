@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=19">
+<link rel="stylesheet" href="app.css?v=40">
 <style>
 /* ---------- kartu promo ---------- */
 .pcard{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:7px;background:#fff;border:1px solid var(--line);
@@ -215,14 +215,22 @@ table.gt{border-collapse:separate;border-spacing:0;font-size:11px;width:100%;min
 .lvt td{padding:7px 10px;border-top:1px solid var(--line)}
 @media (min-width:960px){.ktiles{grid-template-columns:repeat(4,minmax(0,1fr))}.kt b{font-size:28px}}
 </style>
-<link rel="stylesheet" href="ppt.css?v=39">
+<link rel="stylesheet" href="ppt.css?v=40">
 </head>
 <body class="locked">
 
 <div class="gate" id="gate">
   <img class="glogo" src="img/logo-white.png" alt="Eigerindo MPI">
   <div class="gcover"><b>Petunjuk Teknis</b><span>Program Promo</span><i></i><small>Untuk seluruh toko Eigerindo</small></div>
-  <form class="box" onsubmit="return false">
+  <div class="box groles" id="gRoles">
+    <h1>Login sebagai apa?</h1>
+    <p class="lead">Pilih jenis akun kamu.</p>
+    <button type="button" class="grole" data-role="toko"><span class="gi">🏬</span><span><b>Store</b><small>Masuk dengan No Site toko</small></span><i>›</i></button>
+    <button type="button" class="grole" data-role="ho"><span class="gi">🏢</span><span><b>Head Office / Head of Branch</b><small>Masuk dengan email kantor @eigerindo.co.id</small></span><i>›</i></button>
+    <button type="button" class="grole" data-role="admin"><span class="gi">🔐</span><span><b>Admin</b><small>Masuk dengan ID & password admin</small></span><i>›</i></button>
+  </div>
+  <form class="box" id="gForm" hidden onsubmit="return false">
+    <button type="button" class="gback" data-role="">‹ Ganti jenis login</button>
     <h1>Masuk toko</h1>
     <p class="lead" id="gateLead">Ketik No Site toko kamu untuk membuka promo yang berlaku.</p>
     <label for="siteIn" id="siteLbl">No Site</label>
@@ -231,9 +239,10 @@ table.gt{border-collapse:separate;border-spacing:0;font-size:11px;width:100%;min
     <button class="btn primary block" id="gateGo" style="margin-top:12px">Masuk</button>
     <div class="err" id="gateErr"></div>
     <p class="small muted" id="gNote" style="margin:6px 0 0">No Site belum terdaftar? Hubungi admin area.</p>
-    <p class="small gmodes" id="gModes"><button type="button" class="lnk" data-mode="ho">Orang HO? Masuk dengan email kantor</button><button type="button" class="lnk" data-mode="admin">Masuk sebagai admin</button></p>
-    <p class="small gmodes" id="gBack" hidden><button type="button" class="lnk" data-mode="toko">Kembali masuk dengan No Site</button><button type="button" class="lnk" id="hoResend" hidden>Kirim ulang kode</button></p>
+    <p class="small gmodes" id="gModes" hidden></p>
+    <p class="small gmodes" id="gBack" hidden><button type="button" class="lnk" id="hoResend" hidden>Kirim ulang kode</button></p>
   </form>
+  <p class="gcredit">Website ini dikelola oleh <b>Fany Dzikri Hakim</b></p>
 </div>
 
 <aside class="side" aria-label="Menu">
@@ -260,7 +269,7 @@ table.gt{border-collapse:separate;border-spacing:0;font-size:11px;width:100%;min
 <script src="config.js"></script>
 <script src="icons.js?v=33"></script>
 <script src="slide.js?v=19"></script>
-<script src="matpom.js?v=39"></script>
+<script src="matpom.js?v=40"></script>
 <script src="memo.js?v=36"></script>
 <script src="shot.js?v=36"></script>
 <script src="artikel.js?v=38"></script>
@@ -359,16 +368,35 @@ function setMode(m) {
   var i = $('#siteIn'), pw = $('#pwIn'); App._mode = m; App._admMode = m === 'admin'; App._hoSent = '';
   var T = { toko: ['No Site', '2278', 'numeric', 'Ketik No Site toko kamu untuk membuka promo yang berlaku.', 'Masuk'],
             admin: ['ID admin', 'ID admin, mis. 220450-Nama', 'text', 'Masuk sebagai admin promo.', 'Masuk'],
-            ho: ['Email kantor', 'nama@eigerindo.co.id', 'email', 'Untuk tim HO. Kode masuk akan dikirim ke email kantor kamu.', 'Kirim kode'] }[m];
+            ho: ['Email kantor', 'nama@eigerindo.co.id', 'email', 'Untuk tim Head Office & Head of Branch. Cukup ketik email kantor @eigerindo.co.id.', 'Masuk'] }[m];
   i.classList.toggle('txt', m !== 'toko'); pw.classList.remove('otp');
   $('#siteLbl').textContent = T[0]; i.placeholder = T[1]; i.setAttribute('inputmode', T[2]); i.type = m === 'ho' ? 'email' : 'text';
   $('#gateLead').textContent = T[3]; $('#gateGo').textContent = T[4];
   $('#pwWrap').hidden = m !== 'admin'; $('#pwLbl').textContent = 'Password admin'; pw.type = 'password'; pw.removeAttribute('inputmode'); pw.removeAttribute('maxlength'); pw.value = '';
-  $('#gModes').hidden = m !== 'toko'; $('#gNote').hidden = m !== 'toko'; $('#gBack').hidden = m === 'toko'; $('#hoResend').hidden = true;
-  $('.gate .box h1').textContent = m === 'ho' ? 'Masuk HO' : m === 'admin' ? 'Masuk admin' : 'Masuk toko';
+  $('#gModes').hidden = true; $('#gNote').hidden = m !== 'toko'; $('#gBack').hidden = true; $('#hoResend').hidden = true;
+  $('#gForm h1').textContent = m === 'ho' ? 'Masuk Head Office / Head of Branch' : m === 'admin' ? 'Masuk admin' : 'Masuk toko';
   $('#gateErr').textContent = ''; i.value = ''; i.focus();
 }
 function setAdminMode(on) { setMode(on ? 'admin' : 'toko'); }
+function pickRole(r) {
+  $('#gRoles').hidden = !!r; $('#gForm').hidden = !r;
+  if (r) { LS.set('promo_role', r); setMode(r); } else $('#gateErr').textContent = '';
+}
+function hoDirect() {
+  var email = ($('#siteIn').value || '').trim(), b = $('#gateGo');
+  if (!email) { $('#gateErr').textContent = 'Isi email kantor dulu.'; return; }
+  if (!/@eigerindo\.co\.id$/i.test(email)) { $('#gateErr').textContent = 'Gunakan email kantor @eigerindo.co.id.'; return; }
+  b.disabled = true; b.textContent = 'Memeriksa…'; $('#gateErr').textContent = '';
+  post({ a: 'hoLogin', email: email, ua: navigator.userAgent.slice(0, 100) }).then(function (r) {
+    b.disabled = false; b.textContent = 'Masuk';
+    App.token = r.token; App.site = r.site; App.admin = false; App.ho = true; LS.set('promo_tok', r.token);
+    hideGate(); boot();
+  }).catch(function (e) {
+    b.disabled = false; b.textContent = 'Masuk';
+    if (e.code === 'needcode' || e.code === 'expired') { hoSend(); return; }   // server meminta kode email
+    $('#gateErr').textContent = e.message || 'Gagal masuk.';
+  });
+}
 function hoSend() {
   var email = ($('#siteIn').value || '').trim(), b = $('#gateGo');
   if (!email) { $('#gateErr').textContent = 'Isi email kantor dulu.'; return; }
@@ -388,19 +416,19 @@ function hoVerify() {
   post({ a: 'hoLogin', email: App._hoSent, code: code, ua: navigator.userAgent.slice(0, 100) }).then(function (r) {
     b.disabled = false; b.textContent = 'Masuk';
     App.token = r.token; App.site = r.site; App.admin = false; App.ho = true; LS.set('promo_tok', r.token);
-    setMode('toko'); hideGate(); boot();
+    hideGate(); boot();
   }).catch(function (e) {
     b.disabled = false; b.textContent = 'Masuk'; $('#gateErr').textContent = e.message || 'Gagal masuk.';
     if (e.code === 'expired' || e.code === 'limit') { $('#pwWrap').hidden = true; App._hoSent = ''; $('#gateGo').textContent = 'Kirim kode'; }
   });
 }
-function showGate(msg) { document.body.classList.add('locked'); $('#gate').hidden = false; $('#gateErr').textContent = msg || ''; setTimeout(function () { $('#siteIn').focus(); }, 60); }
+function showGate(msg) { document.body.classList.add('locked'); $('#gate').hidden = false; pickRole(''); $('#gateErr').textContent = msg || ''; var gm = $('#gRoles .lead'); if (gm) gm.innerHTML = msg ? '<b style="color:var(--bad)">' + esc(msg) + '</b><br>Pilih jenis akun kamu.' : 'Pilih jenis akun kamu.'; }
 function hideGate() { document.body.classList.remove('locked'); $('#gate').hidden = true; }
 function doLogin() {
-  if (App._mode === 'ho') { if (App._hoSent && $('#siteIn').value.trim().toLowerCase() === App._hoSent) hoVerify(); else hoSend(); return; }
+  if (App._mode === 'ho') { if (App._hoSent && $('#siteIn').value.trim().toLowerCase() === App._hoSent) hoVerify(); else hoDirect(); return; }
   var code = ($('#siteIn').value || '').trim(), b = $('#gateGo'), pw = $('#pwIn').value;
   if (!code) { $('#gateErr').textContent = App._admMode ? 'Isi ID admin dulu.' : 'Isi No Site toko dulu.'; return; }
-  if (/@/.test(code) && App._mode !== 'ho') { setMode('ho'); $('#siteIn').value = code; hoSend(); return; }
+  if (/@/.test(code) && App._mode !== 'ho') { pickRole('ho'); $('#siteIn').value = code; hoDirect(); return; }
   if (/[A-Za-z]/.test(code) && !App._admMode) { setAdminMode(true); $('#siteIn').value = code; $('#pwIn').focus(); return; }
   b.disabled = true; b.textContent = 'Memeriksa…';
   post({ a: 'login', site: code, pw: pw, ua: navigator.userAgent.slice(0, 100) }).then(function (r) {
@@ -502,7 +530,7 @@ function go(v, extra) {
   var h = '#' + v; if (location.hash !== h) history.pushState(null, '', h);
   render(); window.scrollTo(0, 0);
 }
-function readHash() { var v = (location.hash || '').slice(1); if (['home', 'jalan', 'kalender', 'semua', 'memo', 'materi', 'monitor', 'info', 'artikel', 'cek', 'akun'].indexOf(v) >= 0) App.view = v; }
+function readHash() { var v = (location.hash || '').slice(1); if (['home', 'jalan', 'kalender', 'semua', 'memo', 'materi', 'monitor', 'info', 'artikel', 'cek', 'akun', 'toko'].indexOf(v) >= 0) App.view = v; }
 window.addEventListener('popstate', function () { closeDrawer(); readHash(); if (App.data) render(); });
 
 function renderChrome() {
@@ -512,7 +540,7 @@ function renderChrome() {
     var b = n[0] === 'info' && infoN ? '<span class="bd">' + infoN + '</span>' : '';
     return '<button data-go="' + n[0] + '" class="' + (App.view === n[0] ? 'on' : '') + '">' + svg(n[2]) + '<span>' + n[1] + '</span>' + b + '</button>';
   }).join('');
-  $('#snav').innerHTML = SNAV.map(function (n) {
+  $('#snav').innerHTML = SNAV.concat(App.ho || App.admin ? [['toko', 'Kelola toko', 'store']] : []).map(function (n) {
     var bd = n[0] === 'memo' && memoN ? '<span class="bd">' + memoN + '</span>' : n[0] === 'akun' && live ? '<span class="bd">' + live + '</span>' : n[0] === 'info' && infoN ? '<span class="bd">' + infoN + '</span>' : '';
     return '<button data-go="' + n[0] + '" class="' + (App.view === n[0] ? 'on' : '') + '">' + svg(n[2]) + n[1] + bd + '</button>';
   }).join('');
@@ -521,7 +549,8 @@ function renderChrome() {
     : App.admin
     ? 'Masuk sebagai<b><span class="admtag">ADMIN</span>' + esc(App.site.name) + '</b><a class="btn sm block" href="admin.html" style="display:block;text-align:center;text-decoration:none;margin-top:10px">Buka halaman admin</a><button class="btn sm block" id="sOut">Keluar</button>'
     : 'Masuk sebagai<b>' + esc(App.site.code) + (App.site.name ? ' · ' + esc(App.site.name) : '') + '</b><button class="btn sm block" id="sOut">Keluar</button>';
-  var TT = { home: 'Beranda', jalan: 'Promo hari ini', kalender: 'Kalender promo', semua: 'Semua promo', memo: 'Arsip memo', materi: 'Materi promo', monitor: 'Monitoring materi', info: 'Info tambahan', artikel: 'Check artikel promo', cek: 'Cek stok promo', akun: 'Siapa online' };
+  $('#sfoot').innerHTML += '<div class="credit">Website ini dikelola oleh<br><b>Fany Dzikri Hakim</b></div>';
+  var TT = { home: 'Beranda', jalan: 'Promo hari ini', kalender: 'Kalender promo', semua: 'Semua promo', memo: 'Arsip memo', materi: 'Materi promo', monitor: 'Monitoring materi', info: 'Info tambahan', artikel: 'Check artikel promo', cek: 'Cek stok promo', akun: 'Siapa online', toko: 'Kelola toko' };
   $('#tbTitle').innerHTML = esc(TT[App.view] || 'Beranda') + '<small>' + (App.ho ? 'HO · ' + esc(App.site.name || '') : App.admin ? 'ADMIN · ' + esc(App.site.name || '') : esc(App.site.code + ' · ' + (App.site.name || ''))) + (App.month ? ' · Juknis ' + fmtMonth(App.month) : '') + '</small>';
   var onl = live + liveHO().length + (App.online || []).filter(function (o) { return o.kind === 'admin' && o.ago < 180 && !(App.admin && o.name === App.site.name); }).length;
   $('#tbOnline').innerHTML = '<span class="dot"></span>' + onl + ' online';
@@ -533,9 +562,105 @@ function render() {
   if (!App.data) return;
   document.title = CFG.BRAND || 'Promo Eigerindo';
   renderChrome();
-  var fn = { home: vHome, jalan: vJalan, kalender: vKalender, semua: vSemua, memo: vMemo, materi: vMateri, monitor: vMonitor, info: vInfo, artikel: vArtikel, cek: vCek, akun: vAkun }[App.view] || vHome;
-  $('#view').innerHTML = fn() + slideFoot({ home: 'RINGKASAN', jalan: 'PROMO HARI INI', kalender: 'KALENDER PROMO', semua: 'SEMUA PROMO', memo: 'ARSIP MEMO', materi: 'MATERI PROMO', monitor: 'MONITORING PEMASANGAN MATERI', info: 'INFO TAMBAHAN', artikel: 'CHECK ARTIKEL PROMO', cek: 'CEK STOK PROMO', akun: 'TOKO ONLINE' }[App.view] || '');
+  var fn = { home: vHome, jalan: vJalan, kalender: vKalender, semua: vSemua, memo: vMemo, materi: vMateri, monitor: vMonitor, info: vInfo, artikel: vArtikel, cek: vCek, akun: vAkun, toko: vToko }[App.view] || vHome;
+  $('#view').innerHTML = fn() + slideFoot({ home: 'RINGKASAN', jalan: 'PROMO HARI INI', kalender: 'KALENDER PROMO', semua: 'SEMUA PROMO', memo: 'ARSIP MEMO', materi: 'MATERI PROMO', monitor: 'MONITORING PEMASANGAN MATERI', info: 'INFO TAMBAHAN', artikel: 'CHECK ARTIKEL PROMO', cek: 'CEK STOK PROMO', akun: 'TOKO ONLINE', toko: 'KELOLA TOKO' }[App.view] || '') + '<p class="vcredit">Website ini dikelola oleh <b>Fany Dzikri Hakim</b></p>';
 }
+/* ===================================================== kelola toko (HO / Head of Branch / admin) */
+var TK = { list: null, busy: false, q: '', reg: '', br: '', st: '', sel: {}, form: false };
+function loadToko(force) {
+  if (TK.busy || (TK.list && !force)) return;
+  TK.busy = true;
+  api('siteList').then(function (r) { TK.list = r.sites || []; TK.busy = false; if (App.view === 'toko') render(); })
+    .catch(function (e) { TK.busy = false; TK.err = e.message; if (App.view === 'toko') render(); });
+}
+function tkRows() {
+  var q = TK.q.toLowerCase();
+  return (TK.list || []).filter(function (r) {
+    if (TK.reg && r.regional !== TK.reg) return false;
+    if (TK.br && r.branch !== TK.br) return false;
+    if (TK.st === 'buka' && !r.aktif) return false;
+    if (TK.st === 'tutup' && r.aktif) return false;
+    if (q && (r.code + ' ' + r.name + ' ' + r.branch + ' ' + r.regional).toLowerCase().indexOf(q) < 0) return false;
+    return true;
+  }).sort(function (a, b) { return a.regional.localeCompare(b.regional) || a.branch.localeCompare(b.branch) || a.code.localeCompare(b.code); });
+}
+function vToko() {
+  if (!App.ho && !App.admin) return '<section class="sheet"><div class="empty">Khusus Head Office / Head of Branch.</div></section>';
+  var h = '<section class="sheet">' + head('Kelola toko', 'Tambah toko baru, tandai toko tutup, atau hapus toko');
+  if (!TK.list) { loadToko(); return h + (TK.err ? '<div class="empty">Gagal memuat: ' + esc(TK.err) + '<br><button class="btn" data-tk="reload" style="margin-top:10px">Coba lagi</button></div>' : '<div class="loading"><span class="spin"></span>Memuat daftar toko…</div>') + '</section>'; }
+  var L = TK.list, regs = {}, brs = {};
+  L.forEach(function (r) { if (r.regional) regs[r.regional] = 1; if (r.branch && (!TK.reg || r.regional === TK.reg)) brs[r.branch] = 1; });
+  var buka = L.filter(function (r) { return r.aktif; }).length;
+  h += '<div class="tk-sum"><div><b>' + L.length + '</b><small>toko terdaftar</small></div><div class="g"><b>' + buka + '</b><small>buka</small></div><div class="r"><b>' + (L.length - buka) + '</b><small>tutup / nonaktif</small></div></div>';
+  // form tambah
+  var allRegs = Object.keys(regs).sort(), allBr = {}; L.forEach(function (r) { if (r.branch) allBr[r.branch] = r.regional; });
+  h += '<div class="tk-add' + (TK.form ? ' on' : '') + '">' + (TK.form
+      ? '<h3>Tambah toko baru</h3><p class="small muted" style="margin:0 0 10px">Setelah disimpan, toko langsung bisa login dengan <b>No Site</b>-nya. Jika No Site sudah ada, datanya diperbarui.</p>'
+        + '<div class="tk-f"><label>No Site *<input class="inp" id="tkCode" maxlength="8" placeholder="mis. 2510" inputmode="text"></label>'
+        + '<label class="w2">Nama toko *<input class="inp" id="tkName" maxlength="80" placeholder="mis. EIGER Store Malioboro Yogyakarta"></label>'
+        + '<label>Regional *<input class="inp" id="tkReg" list="tkRegL" placeholder="mis. REG 03" value="' + esc(TK.reg) + '"></label>'
+        + '<label>Branch *<input class="inp" id="tkBr" list="tkBrL" placeholder="mis. JATENG 01" value="' + esc(TK.br) + '"></label></div>'
+        + '<datalist id="tkRegL">' + allRegs.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist>'
+        + '<datalist id="tkBrL">' + Object.keys(allBr).sort().map(function (x) { return '<option value="' + esc(x) + '">' + esc(allBr[x]) + '</option>'; }).join('') + '</datalist>'
+        + '<div class="row-act" style="display:flex;gap:8px;margin-top:10px"><button class="btn primary" data-tk="save">Simpan toko</button><button class="btn" data-tk="form0">Batal</button></div>'
+      : '<button class="btn primary" data-tk="form1">' + svg('plus') + ' Tambah toko baru</button>') + '</div>';
+  // filter
+  h += '<div class="tk-fil"><input class="inp" type="search" id="tkQ" placeholder="Cari No Site / nama / branch…" value="' + esc(TK.q) + '">'
+    + '<select class="inp" id="tkRegS"><option value="">Semua regional</option>' + allRegs.map(function (x) { return '<option' + (TK.reg === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>'
+    + '<select class="inp" id="tkBrS"><option value="">Semua branch</option>' + Object.keys(brs).sort().map(function (x) { return '<option' + (TK.br === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>'
+    + '<select class="inp" id="tkStS">' + [['', 'Semua status'], ['buka', 'Buka'], ['tutup', 'Tutup / nonaktif']].map(function (o) { return '<option value="' + o[0] + '"' + (TK.st === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>';
+  var rows = tkRows(), nsel = rows.filter(function (r) { return TK.sel[r.code]; }).length;
+  h += '<div class="tk-bulk"' + (nsel ? '' : ' hidden') + '><b>' + nsel + ' toko dipilih</b><button class="btn sm" data-tk="bclose">Tandai tutup</button><button class="btn sm" data-tk="bopen">Buka lagi</button><button class="btn sm danger" data-tk="bdel">Hapus</button><button class="btn sm" data-tk="bnone">Batal pilih</button></div>';
+  h += '<div class="tk-list"><div class="tk-r hd"><label><input type="checkbox" data-tk="all"' + (rows.length && nsel === rows.length ? ' checked' : '') + '></label><span>Toko</span><span>Regional · Branch</span><span>Status</span><span></span></div>'
+    + rows.slice(0, TK.more ? rows.length : 150).map(function (r) {
+        return '<div class="tk-r' + (r.aktif ? '' : ' off') + '"><label><input type="checkbox" data-tkc="' + esc(r.code) + '"' + (TK.sel[r.code] ? ' checked' : '') + '></label>'
+          + '<span><b>' + esc(r.code) + '</b> ' + esc(r.name) + '</span><span class="small">' + esc(r.regional || '-') + ' · ' + esc(r.branch || '-') + '</span>'
+          + '<span>' + (r.aktif ? '<span class="tg ok">Buka</span>' : '<span class="tg hot" title="' + esc(r.ket) + '">Tutup</span>') + (r.ket && !r.aktif ? '<small class="tk-ket">' + esc(r.ket) + '</small>' : '') + '</span>'
+          + '<span class="tk-act">' + (r.aktif ? '<button class="btn sm" data-tk="close" data-c="' + esc(r.code) + '">Tutup</button>' : '<button class="btn sm" data-tk="open" data-c="' + esc(r.code) + '">Buka lagi</button>') + '<button class="btn sm danger" data-tk="del" data-c="' + esc(r.code) + '">Hapus</button></span></div>';
+      }).join('') + '</div>'
+    + (rows.length > 150 && !TK.more ? '<button class="btn block" data-tk="more" style="margin-top:10px">Tampilkan semua (' + rows.length + ')</button>' : '')
+    + (rows.length ? '' : '<div class="empty">Tidak ada toko yang cocok.</div>')
+    + '<p class="small muted" style="margin-top:10px">"Tutup" = toko tidak bisa login dan tidak dihitung di monitoring, data tetap tersimpan. "Hapus" = toko dihapus dari daftar.</p>';
+  return h + '</section>';
+}
+function tkDo(a, codes, extra) {
+  var p = a === 'del' ? post({ a: 'siteDel2', codes: codes }) : a === 'add' ? post({ a: 'siteAdd', row: extra }) : post({ a: 'siteAktif2', codes: codes, aktif: a === 'open' });
+  toast('Menyimpan…', 8000);
+  return p.then(function (r) { TK.list = r.sites || TK.list; TK.sel = {}; render(); toast(a === 'add' ? (r.added ? 'Toko baru ditambahkan.' : 'Data toko diperbarui.') : a === 'del' ? codes.length + ' toko dihapus.' : a === 'open' ? 'Toko dibuka lagi.' : 'Toko ditandai tutup.', 4000); return r; })
+    .catch(function (e) { toast('Gagal: ' + (e.message || e), 7000); throw e; });
+}
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('[data-tk]'); if (!b || b.tagName === 'INPUT') return;
+  var k = b.dataset.tk, c = b.dataset.c, sel = tkRows().filter(function (r) { return TK.sel[r.code]; }).map(function (r) { return r.code; });
+  if (k === 'reload') { TK.err = ''; loadToko(true); render(); }
+  else if (k === 'form1') { TK.form = true; render(); setTimeout(function () { var x = $('#tkCode'); if (x) x.focus(); }, 30); }
+  else if (k === 'form0') { TK.form = false; render(); }
+  else if (k === 'more') { TK.more = 1; render(); }
+  else if (k === 'bnone') { TK.sel = {}; render(); }
+  else if (k === 'save') {
+    var row = { code: ($('#tkCode').value || '').trim(), name: ($('#tkName').value || '').trim(), regional: ($('#tkReg').value || '').trim().toUpperCase(), branch: ($('#tkBr').value || '').trim().toUpperCase() };
+    if (!/^[0-9A-Za-z]{3,8}$/.test(row.code)) { toast('No Site 3–8 huruf/angka.'); return; }
+    if (!row.name || !row.regional || !row.branch) { toast('Lengkapi nama, regional, dan branch.'); return; }
+    var ex = (TK.list || []).filter(function (r) { return r.code === row.code; })[0];
+    if (ex && !confirm('No Site ' + row.code + ' sudah ada (' + ex.name + ').\nPerbarui datanya?')) return;
+    b.disabled = true; tkDo('add', [], row).then(function () { TK.form = false; TK.q = row.code; render(); }, function () { b.disabled = false; });
+  }
+  else if (k === 'close' || k === 'bclose') { var L1 = c ? [c] : sel; if (!L1.length || !confirm('Tandai ' + L1.length + ' toko sebagai TUTUP?\nToko tidak bisa login dan tidak dihitung di monitoring.')) return; tkDo('close', L1); }
+  else if (k === 'open' || k === 'bopen') { var L2 = c ? [c] : sel; if (!L2.length) return; tkDo('open', L2); }
+  else if (k === 'del' || k === 'bdel') { var L3 = c ? [c] : sel; if (!L3.length || !confirm('HAPUS ' + L3.length + ' toko dari daftar?\n' + L3.slice(0, 10).join(', ') + (L3.length > 10 ? ', …' : '') + '\n\nKalau toko hanya tutup, pilih "Tutup" saja supaya datanya tetap ada.')) return; tkDo('del', L3); }
+});
+document.addEventListener('change', function (e) {
+  var t = e.target; if (!t || App.view !== 'toko') return;
+  if (t.dataset.tkc) { TK.sel[t.dataset.tkc] = t.checked; render(); }
+  else if (t.dataset.tk === 'all') { tkRows().forEach(function (r) { TK.sel[r.code] = t.checked; }); render(); }
+  else if (t.id === 'tkRegS') { TK.reg = t.value; TK.br = ''; TK.sel = {}; render(); }
+  else if (t.id === 'tkBrS') { TK.br = t.value; TK.sel = {}; render(); }
+  else if (t.id === 'tkStS') { TK.st = t.value; TK.sel = {}; render(); }
+});
+document.addEventListener('input', function (e) {
+  if (e.target.id !== 'tkQ') return; TK.q = e.target.value; clearTimeout(TK.t);
+  TK.t = setTimeout(function () { var pos = e.target.selectionStart; render(); var x = $('#tkQ'); if (x) { x.focus(); try { x.setSelectionRange(pos, pos); } catch (er) {} } }, 250);
+});
 function slideFoot(sec) {
   return '<footer class="pfoot"><span>EIGER ADVENTURE &nbsp;|&nbsp; JUKNIS PROMO ' + esc(fmtMonth(App.month).toUpperCase()) + (sec ? ' &nbsp;|&nbsp; ' + esc(sec) : '') + '</span><img src="img/logo-white.png" alt="Eigerindo MPI"></footer>';
 }
@@ -566,6 +691,7 @@ function vHome() {
     ['materi', 'Materi promo', 'folder', '#B45309', '#FEF3E2', materiOf(App.month) ? 0 : 0],
     ['info', 'Info tambahan', 'info', '#6A1B9A', '#F3E8FA', infoCount()]
   ];
+  if (App.ho || App.admin) tiles.push(['toko', 'Kelola toko', 'store', '#0E7490', '#E0F2F7', 0]);
   App._tiles = tiles;
   var h = '<section class="cov"><img class="lg" src="img/logo-white.png" alt="Eigerindo MPI"><h1>Petunjuk Teknis<span>Program Promo</span></h1><div class="ln"></div>'
     + '<div class="per">Periode: ' + sel + '</div>'
@@ -764,7 +890,7 @@ function vAkun() {
   }).join('');
   return '<section class="sheet">' + head(App.ho ? 'Akun HO' : App.admin ? 'Akun admin' : 'Akun toko', '')
     + '<div class="sum"><span class="lbl">Masuk sebagai</span><div class="big"><b style="font-size:24px">' + (App.ho ? esc(App.site.name) + ' <span class="admtag ho">HO</span>' : App.admin ? esc(App.site.name) + ' <span class="admtag">ADMIN</span>' : esc(App.site.code)) + '</b></div>'
-    + '<div class="small muted">' + (App.ho ? 'Tim HO · akses lihat saja' : App.admin ? 'Admin promo · ID ' + esc(App.site.id || (App.site.code + '-' + App.site.name)) : esc(App.site.name || '')) + '</div>'
+    + '<div class="small muted">' + (App.ho ? 'Head Office / Head of Branch · ' + esc(App.site.email || '') + ' · bisa kelola daftar toko' : App.admin ? 'Admin promo · ID ' + esc(App.site.id || (App.site.code + '-' + App.site.name)) : esc(App.site.name || '')) + '</div>'
     + '<div class="row"><button class="btn sm" id="aRefresh">' + 'Muat ulang data' + '</button><button class="btn sm danger" id="aOut">Keluar</button></div></div></section>'
     + (admRows ? '<section class="panel"><div class="ph"><h2>Admin</h2></div><div class="olist">' + admRows + '</div></section>' : '')
     + '<section class="panel"><div class="ph"><h2>Tim HO</h2><span class="sub">' + hoLive.length + ' online</span></div><div class="olist">' + (hoRows || '<div class="empty">Belum ada akun HO yang online.</div>') + '</div></section>'
@@ -1411,6 +1537,7 @@ function adminOnlineTxt() {
   return '<span class="chip" style="background:rgba(232,80,10,.9);color:#fff">Admin online: ' + a.map(function (o) { return esc(o.name); }).join(', ') + '</span>';
 }
 document.addEventListener('click', function (e) {
+  var rl = e.target.closest && e.target.closest('[data-role]'); if (rl && rl.closest('#gate')) { e.preventDefault(); pickRole(rl.dataset.role); return; }
   var m = e.target.closest && e.target.closest('[data-mode]'); if (m) { e.preventDefault(); setMode(m.dataset.mode); return; }
   if (e.target.closest && e.target.closest('#hoResend')) { e.preventDefault(); App._hoSent = ''; hoSend(); }
 });
