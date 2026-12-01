@@ -801,3 +801,18 @@ body.shot-mode #view{padding-bottom:110px}
 .crow .vv span i{font-style:normal;font-weight:700;margin-left:2px;opacity:.8}
 .crow .vv span.d{background:#ECFDF5;border-color:#A7F3D0;color:#065F46}
 .crow .vv span.w{background:#FFF7ED;border-color:#FED7AA;color:#9A3412}
+
+/* ---------- screenshot: pilih beberapa promo */
+.mp-pc{display:flex;flex-direction:column;gap:6px;max-height:240px;overflow:auto;padding:2px}
+.mp-pc label{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1.5px solid #E2E8F0;border-radius:10px;background:#fff;cursor:pointer}
+.mp-pc label.on{border-color:#0B2D5B;background:#EFF4FB}
+.mp-pc input{width:18px;height:18px;flex:none}
+.mp-pc span{flex:1;min-width:0;display:flex;flex-direction:column}.mp-pc b{font-size:14px;color:#0F172A}.mp-pc small{font-size:12px;color:#64748B}
+.mp-pc i{font-style:normal;font-weight:800;font-size:12.5px;padding:3px 8px;border-radius:6px;min-width:46px;text-align:center}
+.mp-pc i.t-g{background:#DCFCE7;color:#14532D}.mp-pc i.t-a{background:#FEF3C7;color:#78350F}.mp-pc i.t-r{background:#FEE2E2;color:#7F1D1D}
+.mp-lv.mp-lv2{grid-template-columns:repeat(2,1fr)}
+.mpr .mp-tm td.mp-p small{display:block;font-size:10.5px;color:#64748B;margin-top:2px;font-weight:600}
+.mpr .mp-tm thead th:not(:first-child){text-align:center;white-space:normal;max-width:140px;line-height:1.25}
+.mpr .mp-kpi .k em{display:block;font-style:normal;font-size:11px;color:#475569;margin-top:2px}
+.mpr .mp-kpi .k small{white-space:normal;line-height:1.25}
+@media (max-width:640px){.mp-lv.mp-lv2{grid-template-columns:1fr}}
