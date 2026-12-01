@@ -491,7 +491,10 @@
      Nasional → baris Nasional + semua Regional + Branch
      Regional → Regional terpilih + Branch-nya
      Branch   → Branch terpilih + Toko-nya                                     */
-  var SH = { lvl: 'reg', reg: null, br: {}, open: {}, split: '', kurang: false, alasan: true };
+  var SH = { lvl: 'reg', reg: null, br: {}, open: {}, split: '', kurang: false, alasan: true, cids: null, multi: 'gabung' };
+  function loadSel() { selCids().forEach(function (cid) { if (!REKAP[cid]) loadRekap(cid).then(function () { if (document.querySelector('.mp-ov[data-mpsd]')) shotDlg(); }, function () {}); }); }
+  function selCids() { return camps().filter(function (c) { return SH.cids && SH.cids[c.id]; }).map(function (c) { return c.id; }); }
+  function campOrder() { return camps().slice().sort(function (a, b) { return (b.aktif ? 1 : 0) - (a.aktif ? 1 : 0) || String(b.month || '').localeCompare(String(a.month || '')) || String(a.name).localeCompare(String(b.name)); }); }
   var LV = [['nat', 'Nasional', 'Nasional + Regional + Branch'], ['reg', 'Regional', 'Regional terpilih + Branch'], ['branch', 'Branch', 'Branch terpilih + Toko']];
   function sumSc(list, GR) {
     var t = { g: {}, all: [0, 0], n: 0, lapor: 0, full: 0 }; GR.forEach(function (g) { t.g[g] = [0, 0]; });
@@ -505,9 +508,16 @@
   function shotDlg() {
     var R = REKAP[MON_ST.cid]; if (!R) return;
     var T = build(R);
-    if (!SH.reg || SH.cid !== R.camp.id) { SH.cid = R.camp.id; SH.reg = {}; SH.br = {}; T.regs.forEach(function (G) { SH.reg[G.name] = true; G.branches.forEach(function (B) { SH.br[G.name + '|' + B.name] = true; }); }); }
-    var L = SH.lvl;
-    var h = '<div class="mp-ovb mp-sd" role="dialog" aria-label="Screenshot rekap"><div class="mp-ovh"><span>' + svg('camera') + ' Screenshot & reminder WA · ' + esc(R.camp.name) + '</span><button aria-label="Tutup" data-mpx>' + svg('x') + '</button></div><div class="mp-sdb">'
+    if (!SH.reg || SH.cid !== R.camp.id) { SH.cid = R.camp.id; SH.reg = {}; SH.br = {}; T.regs.forEach(function (G) { SH.reg[G.name] = true; G.branches.forEach(function (B) { SH.br[G.name + '|' + B.name] = true; }); }); SH.cids = {}; SH.cids[R.camp.id] = true; }
+    var L = SH.lvl, CS = selCids(), multi = CS.length > 1;
+    var h = '<div class="mp-ovb mp-sd" role="dialog" aria-label="Screenshot rekap"><div class="mp-ovh"><span>' + svg('camera') + ' Screenshot & reminder WA' + (multi ? ' · ' + CS.length + ' promo' : ' · ' + esc(R.camp.name)) + '</span><button aria-label="Tutup" data-mpx>' + svg('x') + '</button></div><div class="mp-sdb">'
+      + '<h4>Pilih promo <button class="lnk" data-shc="aktif">Semua yang aktif</button> · <button class="lnk" data-shc="ini">Hanya promo ini</button></h4><div class="mp-pc">'
+      + campOrder().map(function (c) {
+          var on = !!SH.cids[c.id], Rc = REKAP[c.id], sc = Rc ? build(Rc).nat : null;
+          return '<label class="' + (on ? 'on' : '') + '"><input type="checkbox" data-shcid="' + esc(c.id) + '"' + (on ? ' checked' : '') + '><span><b>' + esc(c.name) + '</b><small>' + esc(fmtM(c.month)) + (c.deadline ? ' · batas ' + esc(fmtD(c.deadline)) : '') + (c.aktif ? '' : ' · selesai') + '</small></span>'
+            + '<i class="t-' + (sc ? tone(ratio(sc.all)) : 'n') + '">' + (sc ? pct(ratio(sc.all)) : on ? '<span class="spin"></span>' : '') + '</i></label>';
+        }).join('') + '</div>'
+      + (multi ? '<h4>Bentuk gambar</h4><div class="mp-lv mp-lv2">' + [['gabung', '1 ringkasan gabungan', 'Tabel perbandingan: kolom = promo, isi = % sudah lapor'], ['pisah', 'Detail per promo', 'Tiap promo gambar sendiri (seperti screenshot biasa)']].map(function (x) { return '<label class="' + (SH.multi === x[0] ? 'on' : '') + '"><input type="radio" name="mpmulti" value="' + x[0] + '"' + (SH.multi === x[0] ? ' checked' : '') + '><span><b>' + x[1] + '</b><small>' + x[2] + '</small></span></label>'; }).join('') + '</div>' : '')
       + '<h4>Level</h4><div class="mp-lv">' + LV.map(function (x) { return '<label class="' + (L === x[0] ? 'on' : '') + '"><input type="radio" name="mplv" value="' + x[0] + '"' + (L === x[0] ? ' checked' : '') + '><span><b>' + x[1] + '</b><small>' + x[2] + '</small></span></label>'; }).join('') + '</div>';
     if (L === 'reg') {
       h += '<h4>Pilih regional <button class="lnk" data-shall="1">Semua</button> · <button class="lnk" data-shall="0">Kosongkan</button></h4><div class="mp-ar">'
@@ -526,9 +536,9 @@
     h += '<h4>Pilihan</h4><div class="mp-op">'
       + '<label class="mp-sel">Pisah gambar <select class="inp" data-shsplit>' + sp.map(function (o) { return '<option value="' + o[0] + '"' + (SH.split === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>'
       + (L === 'branch' ? '<label class="mp-kur' + (SH.kurang ? ' on' : '') + '"><input type="checkbox" data-shopt="kurang"' + (SH.kurang ? ' checked' : '') + '><span><b>Tampilkan hanya toko yang BELUM 100%</b><small>Cocok untuk menagih toko yang belum lapor / belum lengkap</small></span></label>' : '')
-      + '<label><input type="checkbox" data-shopt="alasan"' + (SH.alasan ? ' checked' : '') + '>Sertakan ringkasan alasan tidak pasang</label></div>';
+      + (multi && SH.multi === 'gabung' ? '' : '<label><input type="checkbox" data-shopt="alasan"' + (SH.alasan ? ' checked' : '') + '>Sertakan ringkasan alasan tidak pasang</label>') + '</div>';
     if (SH.txt) {
-      var tx = waText(R, T);
+      var tx = waMulti();
       h += '<div class="mp-wa" id="mpWa"><h4>Teks reminder WA <small>' + tx.n + ' toko belum 100% · bisa diedit sebelum disalin</small></h4>'
         + (tx.n ? '<textarea class="inp" rows="12" data-watxt>' + esc(tx.text) + '</textarea><div class="mp-wab"><button class="btn primary" data-wacopy>' + svg('check') + 'Salin teks</button><button class="btn" data-wasend>' + svg('ext') + 'Kirim ke WhatsApp</button></div>'
                : '<div class="nt-e">✅ Semua toko di area terpilih sudah 100%. Tidak ada yang perlu ditagih.</div>') + '</div>';
@@ -605,8 +615,57 @@
       + '\n\nToko yang sudah selesai mohon balas ✅ di grup ini. Terima kasih 🙏';
     return { n: n, text: text };
   }
+  /* beberapa promo: teks WA digabung (per promo) */
+  function waMulti() {
+    var CS = selCids(), out = [], n = 0;
+    CS.forEach(function (cid) { var Rc = REKAP[cid]; if (!Rc) return; var t = waText(Rc, build(Rc)); if (t.n) { n += t.n; out.push(t.text); } });
+    if (out.length > 1) out = out.map(function (t) { return t.replace(/\n\nHarap segera[\s\S]*$/, ''); }).concat(['Harap segera menyelesaikannya pada web ' + new URL('./', location.href).href.replace(/\/$/, '') + '\n\nToko yang sudah selesai mohon balas ✅ di grup ini. Terima kasih 🙏']);
+    return { n: n, text: out.join('\n\n') };
+  }
+  /* ringkasan gabungan beberapa promo: baris = area, kolom = promo, isi = % sudah lapor */
+  function multiHtml(cids, part) {
+    var L = SH.lvl, P = cids.map(function (cid) { var Rc = REKAP[cid], T = build(Rc), idx = { reg: {}, br: {}, st: {} };
+      T.regs.forEach(function (G) { idx.reg[G.name] = G; G.branches.forEach(function (B) { idx.br[G.name + '|' + B.name] = B; B.stores.forEach(function (st) { idx.st[st.code] = st; }); }); });
+      return { c: camps().filter(function (x) { return x.id === cid; })[0] || Rc.camp, T: T, idx: idx, GR: T.groups }; });
+    var T0 = P[0].T, regs = part;   // [{name, branches:[B (dari promo pertama)]}]
+    var tot = function (p, list) { var a = list.map(function (k) { return p.idx.br[k]; }).filter(Boolean).map(function (B) { return B.sc; }); return a.length ? sumSc(a, p.GR) : null; };
+    var cell = function (sc, store) { var v = sc && (store || sc.n) ? ratio(sc.all) : null; return '<td class="mp-p t-' + tone(v) + '"><span style="--w:' + (v == null ? 0 : Math.min(100, v * 100)) + '%">' + pct(v) + '</span>' + (sc && !store && sc.n ? '<small>' + sc.lapor + '/' + sc.n + '</small>' : store && sc ? '<small>' + sc.lapor + '/' + sc.need + ' materi</small>' : '') + '</td>'; };
+    var keys = [].concat.apply([], regs.map(function (G) { return G.branches.map(function (B) { return G.name + '|' + B.name; }); }));
+    var allSel = L === 'nat' || (regs.length === T0.regs.length && regs.every(function (G) { return G.branches.length === G._all; }));
+    var row = function (cls, lab, fn) { return '<tr class="' + cls + '"><th>' + lab + '</th>' + P.map(function (p) { return cell(fn(p)); }).join('') + '</tr>'; };
+    var label = allSel ? 'Nasional' : L === 'branch' ? regs.map(function (G) { return G.name + ': ' + G.branches.map(function (B) { return B.name; }).join(', '); }).join(' · ') : regs.map(function (G) { return G.name; }).join(' · ');
+    var h = '<div class="mpr"><div class="mpr-t"><small>' + P.length + ' promo</small><b>Progress pemasangan materi promo</b><span>' + esc(label) + '</span></div>'
+      + '<div class="mp-kpi" style="--n:' + Math.min(P.length, 4) + '">' + P.map(function (p) { var sc = allSel ? p.T.nat : tot(p, keys), v = sc ? ratio(sc.all) : null; return '<div class="k t-' + tone(v) + '"><small>' + esc(p.c.name) + '</small><b>' + pct(v) + '</b><em>' + (sc ? sc.lapor + '/' + sc.n + ' toko lapor' : 'tidak berlaku') + (p.c.deadline ? ' · batas ' + esc(fmtD(p.c.deadline)) : '') + '</em></div>'; }).join('') + '</div>'
+      + '<table class="mp-t mp-tm"><thead><tr><th>' + (L === 'branch' ? 'Branch / Toko' : 'Regional / Branch') + '</th>' + P.map(function (p) { return '<th>' + esc(p.c.name) + '</th>'; }).join('') + '</tr></thead><tbody>';
+    if (L === 'nat' || (L === 'reg' ? regs.length : keys.length) > 1) h += row('nat', allSel ? 'NASIONAL' : 'TOTAL TERPILIH', function (p) { return allSel ? p.T.nat : tot(p, keys); });
+    regs.forEach(function (G) {
+      if (L !== 'branch') {
+        h += row('reg', esc(G.name), function (p) { var g = p.idx.reg[G.name]; return g ? sumSc(g.branches.map(function (B) { return B.sc; }), p.GR) : null; });
+        G.branches.forEach(function (B) { h += row('br', esc(B.name), function (p) { return p.idx.br[G.name + '|' + B.name] ? p.idx.br[G.name + '|' + B.name].sc : null; }); });
+      } else G.branches.forEach(function (B) {
+        var k = G.name + '|' + B.name;
+        h += row('reg', esc(B.name) + ' <small>' + esc(G.name) + '</small>', function (p) { return p.idx.br[k] ? p.idx.br[k].sc : null; });
+        var codes = {}, order = []; P.forEach(function (p) { var b = p.idx.br[k]; if (b) b.stores.forEach(function (st) { if (!codes[st.code]) { codes[st.code] = st; order.push(st.code); } }); });
+        order.forEach(function (code) {
+          var scs = P.map(function (p) { var st = p.idx.st[code]; return st && st.sc.need ? st.sc : null; });
+          if (SH.kurang && !scs.some(function (x) { return x && ratio(x.all) < 1; })) return;
+          var st = codes[code];
+          h += '<tr class="mp-st"><th><b>' + esc(code) + '</b> ' + esc(String(st.name).replace(/^EIGER\s+/i, '')) + '</th>' + scs.map(function (x) { return x ? cell(x, true) : '<td class="mp-p t-n"><span>–</span></td>'; }).join('') + '</tr>';
+        });
+      });
+    });
+    return h + '</tbody></table><p class="mp-leg">% = materi sudah dilapor ÷ materi wajib (tidak pasang + alasan dihitung sudah lapor) · – = promo tidak berlaku untuk area/toko tsb</p></div>';
+  }
   async function shotGo(btn) {
-    var R = REKAP[MON_ST.cid], T = build(R), L = SH.lvl;
+    var CS = selCids();
+    if (!CS.length) { C.toast('Pilih minimal 1 promo.'); return; }
+    if (CS.some(function (cid) { return !REKAP[cid]; })) {
+      btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Memuat data promo…';
+      try { await Promise.all(CS.map(function (cid) { return loadRekap(cid); })); } catch (e) { btn.disabled = false; btn.innerHTML = svg('camera') + 'Buat screenshot'; C.toast('Gagal memuat data: ' + (e.message || e), 6000); return; }
+      btn.disabled = false;
+    }
+    if (CS.length > 1) return shotMulti(btn, CS);
+    var R = REKAP[CS[0]], T = build(R), L = SH.lvl;
     var regs = selRegs(T);
     if (!regs.length) { C.toast(L === 'reg' ? 'Pilih minimal 1 regional.' : 'Pilih minimal 1 branch.'); return; }
     var totalAll = regs.length === T.regs.length && regs.every(function (G) { return G.branches.length === G._all; });
@@ -622,8 +681,41 @@
       reset(); window.Shot.preview(cvs, 'Monitoring_' + R.camp.name, function () { shotDlg(); });
     } catch (e) { C.toast(e.message || 'Screenshot gagal.', 6000); reset(); }
   }
+  async function shotMulti(btn, CS) {
+    var T0 = build(REKAP[CS[0]]), L = SH.lvl, regs = selRegs(T0);
+    if (!regs.length) { C.toast(L === 'reg' ? 'Pilih minimal 1 regional.' : 'Pilih minimal 1 branch.'); return; }
+    var totalAll = regs.length === T0.regs.length && regs.every(function (G) { return G.branches.length === G._all; });
+    btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Menyiapkan…';
+    var reset = function () { btn.disabled = false; btn.innerHTML = svg('camera') + 'Buat screenshot'; };
+    if (!(await needShot())) { C.toast('Fitur screenshot gagal dimuat. Muat ulang halaman.', 7000); reset(); return; }
+    try {
+      var parts = !SH.split ? [regs] : SH.split === 'reg' ? regs.map(function (G) { return [G]; })
+        : [].concat.apply([], regs.map(function (G) { return G.branches.map(function (B) { return [{ name: G.name, _all: G._all, branches: [B] }]; }); }));
+      var jobs = [];
+      if (SH.multi === 'gabung') parts.forEach(function (pt) { jobs.push({ html: multiHtml(CS, pt), w: Math.min(1400, (L === 'branch' ? 360 : 240) + 130 * CS.length), sub: CS.length + ' promo' }); });
+      else CS.forEach(function (cid) {
+        var Rc = REKAP[cid], Tc = build(Rc);
+        parts.forEach(function (pt) {
+          // area dipilih berdasar nama → cocokkan ke data promo ini
+          var mp = pt.map(function (G) { var g = Tc.regs.filter(function (x) { return x.name === G.name; })[0]; if (!g) return null; var names = {}; G.branches.forEach(function (B) { names[B.name] = 1; }); return { name: g.name, _all: g.branches.length, branches: g.branches.filter(function (B) { return names[B.name]; }) }; }).filter(function (G) { return G && G.branches.length; });
+          if (mp.length) jobs.push({ html: reportHtml(Rc, Tc, mp, parts.length === 1 && totalAll), w: L === 'branch' ? 860 : 760, sub: Rc.camp.name });
+        });
+      });
+      if (jobs.length > 30 && !confirm('Akan dibuat ' + jobs.length + ' gambar. Lanjutkan?')) { reset(); return; }
+      var cvs = [];
+      for (var i = 0; i < jobs.length; i++) cvs.push(await window.Shot.capture(null, { html: jobs[i].html, width: jobs[i].w, title: 'Monitoring Pemasangan Materi Promo', sub: jobs[i].sub, who: window.Shot.who ? window.Shot.who() : '' }));
+      var ov = document.querySelector('.mp-ov[data-mpsd]'); if (ov) ov.remove();
+      reset(); window.Shot.preview(cvs, 'Monitoring_' + CS.length + '_promo', function () { shotDlg(); });
+    } catch (e) { C.toast(e.message || 'Screenshot gagal.', 6000); reset(); }
+  }
   document.addEventListener('click', function (e) {
-    var t = e.target.closest && e.target.closest('[data-mpshot],[data-shall],[data-shop],[data-shgo],[data-shtxt],[data-wacopy],[data-wasend]'); if (!t) return;
+    var t = e.target.closest && e.target.closest('[data-mpshot],[data-shall],[data-shop],[data-shgo],[data-shtxt],[data-wacopy],[data-wasend],[data-shc]'); if (!t) return;
+    if (t.dataset.shc) {
+      SH.cids = {};
+      if (t.dataset.shc === 'aktif') active().forEach(function (c) { SH.cids[c.id] = true; }); else SH.cids[MON_ST.cid] = true;
+      if (!selCids().length) SH.cids[MON_ST.cid] = true;
+      loadSel(); shotDlg(); return;
+    }
     if (t.dataset.mpshot != null) { needShot(); SH.txt = false; shotDlg(); return; }
     if (t.dataset.wacopy != null || t.dataset.wasend != null) {
       var ta = document.querySelector('[data-watxt]'), v = ta ? ta.value : '';
@@ -634,6 +726,7 @@
       return;
     }
     if (t.dataset.shtxt != null) {
+      if (selCids().some(function (cid) { return !REKAP[cid]; })) { C.toast('Tunggu data promo selesai dimuat…'); return; }
       var R0 = REKAP[MON_ST.cid], T0 = build(R0);
       if (!selRegs(T0).length) { C.toast(SH.lvl === 'reg' ? 'Pilih minimal 1 regional.' : 'Pilih minimal 1 branch.'); return; }
       SH.txt = true; shotDlg();
@@ -649,7 +742,9 @@
   document.addEventListener('change', function (e) {
     var t = e.target; if (!t.closest || !t.closest('.mp-sd')) return;
     var T = build(REKAP[MON_ST.cid]);
-    if (t.name === 'mplv') { SH.lvl = t.value; SH.split = SH.lvl === 'branch' ? 'br' : ''; }
+    if (t.dataset.shcid) { SH.cids[t.dataset.shcid] = t.checked; if (!selCids().length) { SH.cids[t.dataset.shcid] = true; C.toast('Minimal 1 promo dipilih.'); } loadSel(); }
+    else if (t.name === 'mpmulti') SH.multi = t.value;
+    else if (t.name === 'mplv') { SH.lvl = t.value; SH.split = SH.lvl === 'branch' ? 'br' : ''; }
     else if (t.dataset.shreg) { SH.reg[t.dataset.shreg] = t.checked; T.regs.forEach(function (G) { if (G.name === t.dataset.shreg) G.branches.forEach(function (B) { SH.br[G.name + '|' + B.name] = t.checked; }); }); }
     else if (t.dataset.shbr) { SH.br[t.dataset.shbr] = t.checked; var rg = t.dataset.shbr.split('|')[0]; T.regs.forEach(function (G) { if (G.name === rg) SH.reg[rg] = G.branches.some(function (B) { return SH.br[rg + '|' + B.name]; }); }); }
     else if (t.dataset.shopt) SH[t.dataset.shopt] = t.checked;
