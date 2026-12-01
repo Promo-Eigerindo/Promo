@@ -211,3 +211,5 @@
   .topbar .ibtn{width:36px;height:36px;flex:none}
   .topbar .onl{height:34px;padding:0 10px;font-size:12.5px;gap:6px}
 }
+.lnk-cp svg{width:18px;height:18px;vertical-align:-3px}.btn.lnk-cp{display:inline-flex;align-items:center;gap:5px;margin-right:6px}
+.ar-dh .ar-x+.ar-x{margin-left:6px}
