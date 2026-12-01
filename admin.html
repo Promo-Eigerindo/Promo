@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=19">
+<link rel="stylesheet" href="app.css?v=40">
 <style>
 /* ---------- khusus halaman admin ---------- */
 .card{background:#fff;border-radius:20px;padding:18px 16px;margin-top:12px;box-shadow:0 4px 18px rgba(11,27,74,.06)}
@@ -62,7 +62,7 @@ textarea.inp{min-height:80px;resize:vertical}
 .btn.warnb{color:var(--orange-2);border-color:#F3C3A8}
 .btn.warnb:hover{background:var(--orange-tint);border-color:var(--orange)}
 </style>
-<link rel="stylesheet" href="ppt.css?v=39">
+<link rel="stylesheet" href="ppt.css?v=40">
 </head>
 <body class="locked">
 
@@ -78,8 +78,9 @@ textarea.inp{min-height:80px;resize:vertical}
     <div class="err" id="aErr"></div>
     <button type="button" class="btn sm" id="aTest" style="margin-top:4px">Tes koneksi server</button>
     <div class="small muted" id="aTestOut" style="margin-top:8px;line-height:1.5"></div>
-    <div class="small muted" style="margin-top:10px">Versi halaman: 39</div>
+    <div class="small muted" style="margin-top:10px">Versi halaman: 40</div>
   </form>
+  <p class="gcredit">Website ini dikelola oleh <b>Fany Dzikri Hakim</b></p>
 </div>
 
 <aside class="side" aria-label="Menu">
@@ -108,7 +109,7 @@ textarea.inp{min-height:80px;resize:vertical}
 <script src="icons.js?v=33"></script>
 <script src="parse.js?v=32"></script>
 <script src="slide.js?v=19"></script>
-<script src="matpom.js?v=39"></script>
+<script src="matpom.js?v=40"></script>
 <script src="memo.js?v=36"></script>
 <script src="shot.js?v=36"></script>
 <script src="artikel.js?v=38"></script>
@@ -266,7 +267,7 @@ function renderChrome() {
     var bd = n[0] === 'aktif' && live ? '<span class="bd">' + live + '</span>' : '';
     return '<button data-go="' + n[0] + '" class="' + (A.tab === n[0] ? 'on ' : '') + (n[3] && A.tab !== n[0] ? n[3] : '') + '">' + svg(n[2]) + n[1] + bd + '</button>';
   }).join('') + '<button data-tile="site">' + svg('ext') + 'Buka halaman toko</button>';
-  $('#sfoot').innerHTML = 'Admin<b>' + esc((A.me && A.me.name) || 'Admin') + '</b><button class="btn sm block" id="out2">Keluar</button>';
+  $('#sfoot').innerHTML = 'Admin<b>' + esc((A.me && A.me.name) || 'Admin') + '</b><button class="btn sm block" id="out2">Keluar</button><div class="credit">Website ini dikelola oleh<br><b>Fany Dzikri Hakim</b></div>';
   $('#tbTitle').innerHTML = (A.tab === 'home' || !TITLES[A.tab] ? 'Beranda' : TITLES[A.tab][0]) + '<small>Admin · ' + esc((A.me && A.me.name) || '') + '</small>';
   $('#tbOnline').innerHTML = '<span class="dot"></span>' + live + ' online';
   $('#out').innerHTML = svg('out'); $('#tbShot').innerHTML = svg('camera'); if (!$('#tbBell').innerHTML) $('#tbBell').innerHTML = svg('bell');
