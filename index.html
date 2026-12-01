@@ -524,7 +524,7 @@ function liveHO(all) { return (App.online || []).filter(function (o) { return o.
 function liveSites() { return (App.online || []).filter(function (o) { return o.ago < 180 && o.kind === 'site'; }); }
 
 /* --------------------------------------------------------- navigasi - */
-var NAV = [['home', 'Beranda', 'home'], ['kalender', 'Kalender', 'cal'], ['jalan', 'Hari ini', 'zap'], ['info', 'Info', 'info'], ['artikel', 'Check artikel', 'sheet']];
+var NAV = [['home', 'Beranda', 'home'], ['kalender', 'Kalender', 'cal'], ['jalan', 'Hari ini', 'zap'], ['info', 'Info', 'info'], ['materi', 'Materi promo', 'folder']];
 var SNAV = [['home', 'Beranda', 'home'], ['jalan', 'Promo hari ini', 'zap'], ['kalender', 'Kalender', 'cal'], ['semua', 'Semua promo', 'list'],
             ['memo', 'Arsip memo', 'memo'], ['materi', 'Materi promo', 'folder'], ['monitor', 'Monitoring materi', 'chart'], ['info', 'Info tambahan', 'info'], ['artikel', 'Check artikel promo', 'sheet'], ['cek', 'Cek stok promo', 'search']];
 function go(v, extra) {
