@@ -242,3 +242,35 @@ body.lb-open{overflow:hidden}
 .onl:hover{background:#DDF5E6}
 @keyframes onlp{0%{box-shadow:0 0 0 0 rgba(22,163,74,.45)}70%{box-shadow:0 0 0 6px rgba(22,163,74,0)}100%{box-shadow:0 0 0 0 rgba(22,163,74,0)}}
 @media (prefers-reduced-motion:reduce){.onl .dot{animation:none}}
+
+/* ---------- login: pilih jenis akun + kredit */
+.gate .groles .grole{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1.5px solid #E2E8F0;background:#fff;border-radius:14px;padding:13px 14px;margin-top:10px;font:inherit;cursor:pointer;transition:border-color .15s,background .15s}
+.gate .groles .grole:hover,.gate .groles .grole:focus-visible{border-color:#E8500A;background:#FFF7ED}
+.gate .grole .gi{flex:none;width:42px;height:42px;border-radius:12px;background:#EEF2FB;display:grid;place-items:center;font-size:21px}
+.gate .grole>span:nth-child(2){flex:1;display:flex;flex-direction:column;gap:2px}.gate .grole b{font-size:15px;color:var(--brand)}.gate .grole small{font-size:12.5px;color:var(--muted)}
+.gate .grole i{font-style:normal;font-size:22px;color:#94A3B8}
+.gate .gback{border:0;background:none;color:var(--brand);font:600 13px/1 inherit;padding:0 0 12px;cursor:pointer}
+.gate .gcredit{color:#C9D3F0;font-size:12.5px;margin:18px 0 0;text-align:center}.gate .gcredit b{color:#fff}
+.side .foot .credit{margin-top:14px;padding-top:10px;border-top:1px solid rgba(255,255,255,.12);font-size:11px;line-height:1.45;opacity:.75}
+.side .foot .credit b{display:inline;margin:0;font-size:11.5px}
+.vcredit{text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px}.vcredit b{color:var(--brand)}
+/* ---------- kelola toko */
+.tk-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.tk-sum>div{background:#F1F5F9;border-radius:12px;padding:10px 12px}.tk-sum b{display:block;font-size:22px;color:var(--brand)}.tk-sum small{font-size:12px;color:var(--muted)}
+.tk-sum .g b{color:#15803D}.tk-sum .r b{color:#B91C1C}
+.tk-add{margin-bottom:12px}.tk-add.on{border:1.5px solid #E2E8F0;border-radius:12px;padding:14px;background:#F8FAFC}.tk-add h3{margin:0 0 4px;font-size:15px;color:var(--brand)}
+.tk-add .btn svg{width:16px;height:16px;vertical-align:-3px}
+.tk-f{display:grid;grid-template-columns:1fr 2fr 1fr 1fr;gap:8px}.tk-f label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700}
+.tk-fil{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:8px;margin-bottom:10px}
+.tk-bulk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#0B2D5B;color:#fff;padding:8px 12px;border-radius:10px;margin-bottom:8px;position:sticky;top:70px;z-index:5}.tk-bulk b{margin-right:auto}
+.tk-list{border:1px solid #E2E8F0;border-radius:12px;overflow:hidden;background:#fff}
+.tk-r{display:grid;grid-template-columns:34px 2fr 1.3fr 1fr auto;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid #F1F5F9;font-size:13.5px}
+.tk-r.hd{background:#F8FAFC;font-weight:700;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.tk-r.off{background:#FAFAFA;color:#64748B}.tk-r input{width:17px;height:17px}
+.tk-ket{display:block;font-size:11px;color:#94A3B8;margin-top:2px}
+.tk-act{display:flex;gap:6px}
+@media (max-width:760px){
+  .tk-f,.tk-fil{grid-template-columns:1fr 1fr}.tk-f .w2{grid-column:span 2}.tk-fil input{grid-column:span 2}
+  .tk-r{grid-template-columns:30px 1fr;row-gap:4px}.tk-r>span:nth-child(n+3){grid-column:2}.tk-r.hd>span:nth-child(n+3){display:none}
+  .tk-bulk{top:60px}
+}
