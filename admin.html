@@ -62,7 +62,7 @@ textarea.inp{min-height:80px;resize:vertical}
 .btn.warnb{color:var(--orange-2);border-color:#F3C3A8}
 .btn.warnb:hover{background:var(--orange-tint);border-color:var(--orange)}
 </style>
-<link rel="stylesheet" href="ppt.css?v=41">
+<link rel="stylesheet" href="ppt.css?v=42">
 <link rel="stylesheet" href="modern.css?v=41">
 </head>
 <body class="locked">
@@ -79,7 +79,7 @@ textarea.inp{min-height:80px;resize:vertical}
     <div class="err" id="aErr"></div>
     <button type="button" class="btn sm" id="aTest" style="margin-top:4px">Tes koneksi server</button>
     <div class="small muted" id="aTestOut" style="margin-top:8px;line-height:1.5"></div>
-    <div class="small muted" style="margin-top:10px">Versi halaman: 41</div>
+    <div class="small muted" style="margin-top:10px">Versi halaman: 43</div>
   </form>
   <p class="gcredit">Website ini dikelola oleh <b>Fany Dzikri Hakim</b></p>
 </div>
@@ -107,11 +107,11 @@ textarea.inp{min-height:80px;resize:vertical}
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js"></script>
-<script src="icons.js?v=41"></script>
+<script src="icons.js?v=43"></script>
 <script src="parse.js?v=32"></script>
 <script src="slide.js?v=19"></script>
-<script src="matpom.js?v=41"></script>
-<script src="memo.js?v=36"></script>
+<script src="matpom.js?v=42"></script>
+<script src="memo.js?v=43"></script>
 <script src="shot.js?v=36"></script>
 <script src="artikel.js?v=38"></script>
 <script src="foto.js?v=18"></script>
@@ -592,6 +592,7 @@ function mpForm() {
     + '<label class="fl">Bulan<input class="inp" type="month" id="mpMonth" value="' + esc(E.month || m0) + '"></label>'
     + '<label class="fl">Mulai pasang<input class="inp" type="date" id="mpStart" value="' + esc(E.start || '') + '"></label>'
     + '<label class="fl">Batas lapor<input class="inp" type="date" id="mpDead" value="' + esc(E.deadline || '') + '"></label></div>'
+    + '<label class="fl">Link pendek (opsional)<span class="mp-slug"><i title="' + esc(location.href.replace(/admin\.html.*$/, '')) + '#monitor/">…/Promo/#monitor/</i><input class="inp" id="mpSlug" maxlength="40" placeholder="mis. cashback100k" value="' + esc(E.slug || '') + '"></span><small class="muted">Huruf kecil / angka / tanda -. Kosongkan = otomatis dari nama promo. Link ini membuka monitoring promo ini langsung.</small></label>'
     + '<label class="fl">Catatan untuk toko (opsional)<input class="inp" id="mpNote" maxlength="400" placeholder="mis. Foto harus terlihat jelas, seluruh materi masuk frame" value="' + esc(E.note || '') + '"></label>'
     + '<h4 style="margin:14px 0 2px">Materi / media yang wajib dipasang</h4>'
     + '<p class="small muted" style="margin:0 0 8px"><b>Jenis media</b> bebas diisi (Offline, Online, Media lokal, KOL, …) dan tiap jenis jadi kolom % sendiri di rekap. <b>Bukti</b>: Foto (kamera/galeri), Link posting (IG, TikTok, YouTube…), atau salah satunya. <b>Wajib untuk</b> kosongkan bila semua toko; isi regional / branch / No Site (pisahkan koma) bila hanya toko tertentu, mis. <i>REG 03, JATIM 01, 2038</i>.</p>'
@@ -627,7 +628,7 @@ function viewMatpomA() {
   return h;
 }
 function mpReadForm() {
-  return { id: A.mpEdit.id || '', name: $('#mpName').value.trim(), month: $('#mpMonth').value, start: $('#mpStart').value, deadline: $('#mpDead').value, note: $('#mpNote').value.trim(), aktif: A.mpEdit.aktif !== false,
+  return { id: A.mpEdit.id || '', name: $('#mpName').value.trim(), month: $('#mpMonth').value, start: $('#mpStart').value, deadline: $('#mpDead').value, note: $('#mpNote').value.trim(), slug: ($('#mpSlug').value || '').trim().toLowerCase(), aktif: A.mpEdit.aktif !== false,
     items: Array.prototype.map.call(document.querySelectorAll('#mpItems .mp-ir'), function (r) { return { k: r.dataset.k, label: r.querySelector('[data-il]').value.trim(), grp: r.querySelector('[data-ig]').value.trim() || 'Offline', bukti: r.querySelector('[data-ibk]').value, scope: r.querySelector('[data-isc]').value.trim() }; }).filter(function (x) { return x.label; }) };
 }
 document.addEventListener('click', async function (e) {
