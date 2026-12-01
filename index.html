@@ -215,7 +215,7 @@ table.gt{border-collapse:separate;border-spacing:0;font-size:11px;width:100%;min
 .lvt td{padding:7px 10px;border-top:1px solid var(--line)}
 @media (min-width:960px){.ktiles{grid-template-columns:repeat(4,minmax(0,1fr))}.kt b{font-size:28px}}
 </style>
-<link rel="stylesheet" href="ppt.css?v=41">
+<link rel="stylesheet" href="ppt.css?v=42">
 <link rel="stylesheet" href="modern.css?v=41">
 </head>
 <body class="locked">
@@ -256,6 +256,7 @@ table.gt{border-collapse:separate;border-spacing:0;font-size:11px;width:100%;min
   <img class="logo" src="img/logo.png" alt="Eigerindo MPI">
   <span class="ttl" id="tbTitle"></span>
   <span class="sp"></span>
+  <button class="ibtn" id="tbLink" title="Salin link halaman ini (untuk dikirim ke WA)" aria-label="Salin link"></button>
   <button class="ibtn" id="tbShot" data-shot title="Screenshot halaman ini (untuk dikirim ke WA)" aria-label="Screenshot"></button>
   <button class="onl" id="tbOnline" title="Siapa yang sedang online"></button>
   <button class="ibtn nt-b" id="tbBell" title="Notifikasi" aria-label="Notifikasi"></button>
@@ -268,10 +269,10 @@ table.gt{border-collapse:separate;border-spacing:0;font-size:11px;width:100%;min
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js"></script>
-<script src="icons.js?v=41"></script>
+<script src="icons.js?v=43"></script>
 <script src="slide.js?v=19"></script>
-<script src="matpom.js?v=41"></script>
-<script src="memo.js?v=36"></script>
+<script src="matpom.js?v=42"></script>
+<script src="memo.js?v=43"></script>
 <script src="shot.js?v=36"></script>
 <script src="artikel.js?v=38"></script>
 <script src="foto.js?v=18"></script>
@@ -528,11 +529,59 @@ var SNAV = [['home', 'Beranda', 'home'], ['jalan', 'Promo hari ini', 'zap'], ['k
             ['memo', 'Arsip memo', 'memo'], ['materi', 'Materi promo', 'folder'], ['monitor', 'Monitoring materi', 'chart'], ['info', 'Info tambahan', 'info'], ['artikel', 'Check artikel promo', 'sheet'], ['cek', 'Cek stok promo', 'search']];
 function go(v, extra) {
   App.view = v; if (extra) Object.assign(App, extra); pingSoon();
-  var h = '#' + v; if (location.hash !== h) history.pushState(null, '', h);
+  var h = '#' + viewHash(); if (location.hash !== h && !(v === 'monitor' && /^#monitor\//.test(location.hash))) history.pushState(null, '', h);
   render(); window.scrollTo(0, 0);
 }
-function readHash() { var v = (location.hash || '').slice(1); if (['home', 'jalan', 'kalender', 'semua', 'memo', 'materi', 'monitor', 'info', 'artikel', 'cek', 'akun', 'toko'].indexOf(v) >= 0) App.view = v; }
-window.addEventListener('popstate', function () { closeDrawer(); readHash(); if (App.data) render(); });
+/* ===================================================== link langsung (deep link) untuk semua menu
+   #<menu>            · #<menu>/<YYYY-MM>          (Beranda, Promo hari ini, Kalender, Semua promo, Info, Check artikel, Cek stok, Materi)
+   #promo/<nama-promo> · #info/<judul-info> · #artikel/<nama-list> · #memo/<id> · #monitor/<link-pendek>          */
+var VIEWS = ['home', 'jalan', 'kalender', 'semua', 'memo', 'materi', 'monitor', 'info', 'artikel', 'cek', 'akun', 'toko'], MVIEWS = ['home', 'jalan', 'kalender', 'semua', 'info', 'artikel', 'cek', 'materi'];
+function slugify(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60); }
+function setDeep(path) { var h = '#' + path; if (location.hash !== h) history.replaceState(null, '', h); }
+function viewHash() { return App.view + (MVIEWS.indexOf(App.view) >= 0 && App.month ? '/' + App.month : ''); }
+function readHash() {
+  var v = decodeURIComponent((location.hash || '').slice(1)), i = v.indexOf('/'), head = i < 0 ? v : v.slice(0, i), arg = i < 0 ? '' : v.slice(i + 1), D = App.data;
+  App._deep = null;
+  if (head === 'monitor' && arg) { if (window.MP && D) MP.openSlug(arg); App.view = 'monitor'; return; }
+  if (/^\d{4}-\d{2}$/.test(arg) && D && D.months.indexOf(arg) >= 0) App.month = arg;
+  if (head === 'promo' && arg && D) {
+    var L = (D.promos || []).filter(function (p) { return slugify(p.title) === arg || p.id === arg; });
+    var hit = L.filter(function (p) { return p.month === App.month; })[0] || L.sort(function (a, b) { return b.month.localeCompare(a.month); })[0];
+    if (hit) { App.month = hit.month; if (VIEWS.indexOf(App.view) < 0 || !App.view || App.view === 'monitor') App.view = 'semua'; App._deep = { t: 'promo', id: hit.id }; }
+    return;
+  }
+  if (head === 'info' && arg && D && !/^\d{4}-\d{2}$/.test(arg)) {
+    var ms = [App.month].concat(D.months.slice().reverse());
+    for (var x = 0; x < ms.length; x++) { var inf = ((D.bulan[ms[x]] || {}).info || []); for (var k = 0; k < inf.length; k++) if (slugify(inf[k].title || 'info-' + k) === arg) { App.month = ms[x]; App.view = 'info'; App._deep = { t: 'info', k: k }; return; } }
+    App.view = 'info'; return;
+  }
+  if (head === 'artikel' && arg && !/^\d{4}-\d{2}$/.test(arg)) { App.view = 'artikel'; App._deep = { t: 'list', s: arg }; return; }
+  if (head === 'memo' && arg) { App.view = 'memo'; App._deep = { t: 'memo', id: arg }; return; }
+  if (VIEWS.indexOf(head) >= 0) App.view = head;
+}
+function runDeep() {
+  var d = App._deep; if (!d) return; App._deep = null;
+  if (d.t === 'promo') openPromo(d.id);
+  else if (d.t === 'info') openInfo(d.k);
+  else if (d.t === 'memo' && window.AR) AR.open(d.id);
+  else if (d.t === 'list') { var L = artMeta(); for (var i = 0; i < L.length; i++) if (slugify(L[i].name) === d.s) { openList(i); break; } }
+}
+// salin link halaman / detail yang sedang dibuka
+function copyLink(u) {
+  u = u || location.href;
+  var ok = function () { toast('Link disalin. Tempel di WhatsApp ya.', 4000); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(u).then(ok, function () { prompt('Salin link ini:', u); });
+  else prompt('Salin link ini:', u);
+}
+if (window.MutationObserver) new MutationObserver(function () {
+  var d = document.querySelector('#ov .drawer'); if (!d || d.querySelector('.lnk-cp')) return;
+  var close = d.querySelector('.sld-hd [data-close], .dtop [data-close]'); if (!close) return;
+  var b = document.createElement('button'); b.type = 'button'; b.className = (close.className || '') + ' lnk-cp'; b.setAttribute('data-copylink', ''); b.setAttribute('data-noshot', ''); b.title = 'Salin link detail ini'; b.setAttribute('aria-label', 'Salin link');
+  b.innerHTML = svg('link') + (close.classList.contains('btn') ? ' Salin link' : '');
+  close.parentNode.insertBefore(b, close);
+}).observe(document.body, { childList: true });
+document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-copylink],#tbLink'); if (b) { e.preventDefault(); copyLink(); } });
+window.addEventListener('popstate', function () { var o = $('#ov'); if (o) { o.remove(); document.body.style.overflow = ''; } readHash(); if (App.data) render(); });
 
 function renderChrome() {
   var memoN = window.AR ? AR.newCount() : 0, live = liveSites().length, infoN = infoCount();
@@ -555,7 +604,7 @@ function renderChrome() {
   $('#tbTitle').innerHTML = esc(TT[App.view] || 'Beranda') + '<small>' + (App.ho ? 'HO · ' + esc(App.site.name || '') : App.admin ? 'ADMIN · ' + esc(App.site.name || '') : esc(App.site.code + ' · ' + (App.site.name || ''))) + (App.month ? ' · Juknis ' + fmtMonth(App.month) : '') + '</small>';
   var onl = live + liveHO().length + (App.online || []).filter(function (o) { return o.kind === 'admin' && o.ago < 180 && !(App.admin && o.name === App.site.name); }).length;
   $('#tbOnline').innerHTML = '<span class="dot"></span>' + onl + ' online';
-  $('#tbOut').innerHTML = svg('out'); $('#tbShot').innerHTML = svg('camera'); if (!$('#tbBell').innerHTML) $('#tbBell').innerHTML = svg('bell');
+  $('#tbOut').innerHTML = svg('out'); $('#tbShot').innerHTML = svg('camera'); $('#tbLink').innerHTML = svg('link'); if (!$('#tbBell').innerHTML) $('#tbBell').innerHTML = svg('bell');
 }
 
 /* ---------------------------------------------- siapa online: label menu, popover */
@@ -604,6 +653,8 @@ function render() {
   document.title = CFG.BRAND || 'Promo Eigerindo';
   renderChrome();
   var fn = { home: vHome, jalan: vJalan, kalender: vKalender, semua: vSemua, memo: vMemo, materi: vMateri, monitor: vMonitor, info: vInfo, artikel: vArtikel, cek: vCek, akun: vAkun, toko: vToko }[App.view] || vHome;
+  if (!$('#ov') && MVIEWS.indexOf(App.view) >= 0 && location.hash.indexOf('#' + App.view) === 0 && location.hash !== '#' + viewHash()) history.replaceState(null, '', '#' + viewHash());
+  if (App._deep) setTimeout(runDeep, 0);
   var MV = ['memo', 'materi', 'monitor', 'artikel', 'cek', 'toko', 'akun'], mv = MV.indexOf(App.view) >= 0, V = $('#view');
   V.classList.toggle('mv', mv);
   if (App._lastView !== App.view) { App._lastView = App.view; V.classList.remove('vin'); void V.offsetWidth; V.classList.add('vin'); }
@@ -1057,7 +1108,7 @@ function kalender(list, sel) {
 /* --------------------------------------------------------- detail --- */
 function openPromo(id) {
   var p = (App.data.promos || []).filter(function (x) { return x.id === id; })[0]; if (!p) return;
-  closeDrawer(); pingSoon();
+  closeDrawer(); pingSoon(); setDeep('promo/' + slugify(p.title));
   var c = colorOf(p.cat), PL = p.excel || [], lf = function (t) { return linkify(t || '', PL); }, row = function (k, v) { return v ? '<div><dt>' + k + '</dt><i>:</i><dd>' + lf(v) + '</dd></div>' : ''; };
   var noFoot = function (t) { return String(t || '').replace(/\s*EIGER ADVENTURE\s*\|.*$/i, '').trim(); };
   var tips = noFoot(String(p.tips || '').replace(/^[^A-Za-z]*TIPS\s*KASIR\s*:?\s*/i, ''));
@@ -1090,7 +1141,7 @@ function openPromo(id) {
   var d = document.createElement('div'); d.innerHTML = html; document.body.appendChild(d.firstChild);
   document.body.style.overflow = 'hidden';
 }
-function closeDrawer() { var o = $('#ov'); if (o) { o.remove(); document.body.style.overflow = ''; App._infoOpen = false; pingSoon(); } }
+function closeDrawer() { var o = $('#ov'); if (o) { o.remove(); document.body.style.overflow = ''; App._infoOpen = false; pingSoon(); if (/^#(promo|info|artikel)\/./.test(location.hash) && !/^#(info|artikel)\/\d{4}-\d{2}$/.test(location.hash)) history.replaceState(null, '', '#' + viewHash()); } }
 
 /* ------------------------------------------------------------ ping -- */
 var pingT = null;
@@ -1223,7 +1274,7 @@ function fmtInfo(col, v) {
 }
 function openList(i) {
   var m = App.month, meta = artMeta()[i]; if (!meta) return;
-  closeDrawer();
+  closeDrawer(); setDeep('artikel/' + slugify(meta.name));
   var html = '<div class="ov" id="ov"><div class="drawer" role="dialog" aria-modal="true"><div class="dtop"><div class="grab"></div><button class="btn sm" data-close>Tutup</button></div>'
     + '<span class="dcat" style="--c:#107C41">List artikel</span><h2>' + esc(meta.name) + '</h2><p class="small muted" style="margin:0 0 10px">' + meta.n + ' artikel · ' + fmtMonth(m)
     + (meta.promoId ? ' · ' + esc(promoTitle(meta.promoId)) : '') + '</p>'
@@ -1590,7 +1641,7 @@ function infoBody(e) {
 function openInfo(k) {
   App._infoOpen = true; pingSoon();
   var B = App.data.bulan[App.month] || {}, e = (B.info || [])[k]; if (!e) return;
-  closeDrawer();
+  closeDrawer(); App._infoOpen = true; setDeep('info/' + slugify(e.title || 'info-' + k));
   var html = '<div class="ov" id="ov"><div class="drawer sld" role="dialog" aria-modal="true" style="--c:#E8500A">'
     + '<div class="sld-top"><div class="sld-hd"><h2>' + esc(e.title || 'Info tambahan') + '</h2><span class="cap">' + esc(e.sub || 'INFO TAMBAHAN') + '</span><button class="x" data-close aria-label="Tutup">' + svg('x') + '</button></div><div class="sld-acc"></div></div>'
     + '<div style="height:14px"></div>' + extrasHtml({ extra: [Object.assign({}, e, { title: '', sub: '' })] }).replace('<div class="xh"><h3>Info tambahan</h3></div>', '')
