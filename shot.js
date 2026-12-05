@@ -54,7 +54,7 @@
         var sp = document.createElement('span'); sp.className = 'shot-val'; sp.textContent = v; d.replaceWith(sp);
       });
     }
-    body.querySelectorAll('[data-shot-off],.shot-x,.shot-veil,[data-noshot],.shot-btn,button.ibtn,.dtop,.grab,input[type=file],[data-close],.dclose,.sl-tg').forEach(function (x) { x.remove(); });
+    body.querySelectorAll('.mp-bar,.mp-pick,.mp-fl,[data-shot-off],.shot-x,.shot-veil,[data-noshot],.shot-btn,button.ibtn,.dtop,.grab,input[type=file],[data-close],.dclose,.sl-tg').forEach(function (x) { x.remove(); });
     body.querySelectorAll('[hidden]').forEach(function (x) { x.remove(); });
     body.querySelectorAll('.shot-sec').forEach(function (x) { x.classList.remove('shot-sec'); if (x.getAttribute('data-shot-pos')) { x.style.position = ''; x.removeAttribute('data-shot-pos'); } });
     st.appendChild(body);
@@ -164,18 +164,36 @@
   function scan() {
     if (!M) return;
     if (M.mo) M.mo.disconnect();
-    // bagian = anak langsung wadah (pembungkus tunggal ditembus); kartu di dalamnya ikut bisa disembunyikan.
-    // Kalau satu bagian hanya berisi 1 kartu besar (mis. panel Monitoring), isi kartu itu dipecah lagi.
+    // hanya bagian BESAR yang bisa disembunyikan (panel/kartu utama), bukan tiap kotak kecil.
+    var RW = M.root.getBoundingClientRect().width || 1;
+    var big = function (el, pw) { var r = el.getBoundingClientRect(); return r.height >= 110 && r.width >= Math.max(220, pw * 0.42); };
+    var skip = function (el) { return el.matches('.pagehead,.vcredit,.slfoot,.mp-bar,.mp-fl,.mp-pick,.seg,.ph,h1,h2,h3,p,[data-shot-keep]'); };
+    var marks = [];
     (function level(box, depth) {
       var top = Array.prototype.filter.call(box.children, okEl);
       while (top.length === 1 && !cardish(top[0]) && top[0].children.length) { var inner = Array.prototype.filter.call(top[0].children, okEl); if (!inner.length) break; top = inner; }
       top.forEach(function (s) {
-        mark(s);
-        var sub = cardsIn(s, 0, []), H = s.getBoundingClientRect().height;
-        if (sub.length === 1 && sub[0].getBoundingClientRect().height >= H * 0.6) { if (depth < 2) level(sub[0], depth + 1); }
-        else sub.forEach(mark);
+        if (skip(s)) return;
+        var H = s.getBoundingClientRect().height;
+        // bagian yang sangat panjang dan berisi beberapa kartu besar → pecah ke kartunya
+        var sub = cardsIn(s, 0, []).filter(function (c) { return !skip(c) && big(c, s.getBoundingClientRect().width); });
+        if (depth < 2 && H > window.innerHeight * 0.9 && sub.length >= 2) { sub.forEach(function (c) { marks.push(c); }); return; }
+        if (depth < 2 && sub.length === 1 && sub[0].getBoundingClientRect().height >= H * 0.6) { level(sub[0], depth + 1); return; }
+        if (big(s, depth ? box.getBoundingClientRect().width : RW)) marks.push(s);
       });
     })(M.root, 0);
+    // hanya 1 bagian (mis. detail promo) → pecah ke kolom/blok di dalamnya; kalau tidak ada, tanpa tombol sembunyikan
+    if (marks.length <= 1) {
+      var box = marks[0] || M.root, kids = [];
+      for (var d = 0; d < 5 && box; d++) {
+        var W0 = box.getBoundingClientRect().width;
+        kids = Array.prototype.filter.call(box.children, function (c) { if (!okEl(c) || skip(c)) return false; var r = c.getBoundingClientRect(); return r.height >= 70 && r.width >= W0 * 0.25; });
+        if (kids.length >= 2) break;
+        box = kids[0]; kids = [];
+      }
+      marks = kids;
+    }
+    marks.slice(0, 14).forEach(mark);
     var root = M.root;
     if (M.mo) M.mo.observe(root, { childList: true, subtree: true });
   }
@@ -198,7 +216,7 @@
     M = { root: root };
     root.classList.add('shot-root'); document.body.classList.add('shot-mode');
     var bar = document.createElement('div'); bar.className = 'shot-bar'; bar.setAttribute('data-noshot', '');
-    bar.innerHTML = '<span class="shot-bt"><b>📷 Mode screenshot</b><small>Klik ✕ di tiap bagian untuk menyembunyikan</small></span>'
+    bar.innerHTML = '<span class="shot-bt"><b>📷 Mode screenshot</b><small>Semua bagian ikut. Klik ✕ pada bagian yang tidak perlu, lalu Lihat hasil</small></span>'
       + '<span class="shot-bb"><button class="btn" data-sm="all">Tampilkan semua</button><button class="btn primary" data-sm="go">Lihat hasil ›</button><button class="btn" data-sm="exit">✕ Selesai</button></span>';
     document.body.appendChild(bar); M.bar = bar;
     if (window.MutationObserver) M.mo = new MutationObserver(function () { clearTimeout(M.t); M.t = setTimeout(scan, 250); });
@@ -248,7 +266,12 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && M && !document.querySelector('.shot-pv')) exit(); });
   // pindah menu / buka-tutup detail → keluar dari mode
   window.addEventListener('hashchange', exit);
-  setInterval(function () { if (M && (target() !== M.root || !document.body.contains(M.root))) exit(); }, 700);
+  setInterval(function () {
+    if (M && (target() !== M.root || !document.body.contains(M.root))) exit();
+    // halaman Monitoring materi punya tombol "Screenshot progress" sendiri → kamera di header disembunyikan
+    var mon = !!document.querySelector('#view [data-mpmon], #main [data-mpmon]') && !document.querySelector('#ov .drawer');
+    document.querySelectorAll('#tbShot').forEach(function (b) { b.style.display = mon ? 'none' : ''; });
+  }, 500);
 
   // detail yang terbuka (drawer) menutupi header → beri tombol kamera sendiri di kepala detail
   function camBtn() {
