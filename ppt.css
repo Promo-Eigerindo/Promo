@@ -902,3 +902,11 @@ body.shot-mode #view{padding-bottom:110px}
 .mpr.cmv .cmp-k{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .mpr.cmv .cmp-k>div{padding:8px 12px}.mpr.cmv .cmp-k b{font-size:24px}
 @media (max-width:640px){.mp-kpi.mp-kpi2{grid-template-columns:repeat(2,minmax(0,1fr))!important}.mp-chip{font-size:12.5px;padding:5px 10px}}
+
+/* ---------- tombol screenshot progress disorot + pilihan branch langsung terlihat */
+.btn.mp-shotb{background:linear-gradient(135deg,#FB7A35,#E8500A)!important;color:#fff!important;border-color:#E8500A!important;font-weight:800;box-shadow:0 6px 16px -6px rgba(232,80,10,.6);animation:shotPulse 2.4s ease-in-out 2}
+.btn.mp-shotb svg{color:#fff}
+@keyframes shotPulse{0%,100%{box-shadow:0 6px 16px -6px rgba(232,80,10,.6)}50%{box-shadow:0 0 0 6px rgba(232,80,10,.18),0 6px 16px -6px rgba(232,80,10,.6)}}
+.mp-nb{font-size:12px;font-weight:700;color:#64748B}
+.mp-need{margin:0 0 6px;font-size:12.5px;font-weight:700;color:#B45309}
+.mp-sd .mp-pc{max-height:300px}
