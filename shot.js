@@ -38,10 +38,12 @@
     opt = opt || {};
     if (!(await need())) throw new Error('Alat screenshot gagal dimuat. Cek koneksi internet.');
     var W = opt.width || Math.min(Math.max((el && el.scrollWidth) || 0, 420), 960);
+    // animasi halaman (muncul pelan / fade) dimatikan di salinan, supaya hasil tidak pudar
+    if (!document.getElementById('shotNoAnim')) { var ns = document.createElement('style'); ns.id = 'shotNoAnim'; ns.textContent = '.shot-stage,.shot-stage *{animation:none!important;transition:none!important}.shot-stage .vin>*{opacity:1!important;transform:none!important}'; document.head.appendChild(ns); }
     var st = document.createElement('div'); st.className = 'shot-stage'; st.style.width = W + 'px';
     st.innerHTML = '<div class="shot-hd"><img src="img/logo-white.png" alt=""><div><b>' + esc(opt.title || document.title) + '</b>' + (opt.sub ? '<span>' + esc(opt.sub) + '</span>' : '') + '</div></div>';
     var body = opt.html != null ? (function () { var d = document.createElement('div'); d.innerHTML = opt.html; return d; })() : el.cloneNode(true);
-    body.classList.add('shot-body'); body.classList.remove('shot-root');
+    body.classList.add('shot-body'); body.classList.remove('shot-root', 'vin');
     // isi kolom input ikut tampil (dipasangkan sebelum elemen lain dibuang, supaya urutannya sama)
     if (opt.html == null) {
       var src = el.querySelectorAll('input,select,textarea'), dst = body.querySelectorAll('input,select,textarea');
@@ -63,7 +65,7 @@
     fixColors(st);
     await new Promise(function (r) { setTimeout(r, 60); });
     try {
-      return await window.html2canvas(st, { backgroundColor: '#F1F5F9', scale: Math.min(2, Math.max(1.5, window.devicePixelRatio || 1)), useCORS: true, logging: false, windowWidth: W + 40,
+      return await window.html2canvas(st, { backgroundColor: '#F1F5F9', scale: 2, useCORS: true, logging: false, windowWidth: W + 40,
         ignoreElements: function (n) { return n.tagName === 'IFRAME' || n.tagName === 'VIDEO'; } });
     } finally { st.remove(); }
   }
