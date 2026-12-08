@@ -959,11 +959,12 @@ function vInfo() {
   var B = App.data.bulan[App.month] || {}, INF = B.info || [], XN = { tier: 'Detail tiering', eksekusi: 'Teknis eksekusi', steps: 'Alur langkah' };
   var XI = { tier: 'list', eksekusi: 'clock', steps: 'zap' };
   var withX = monthPromos().filter(function (p) { return (p.extra || []).length; });
-  var h = '<section class="sheet">' + head('Info tambahan', 'Promo berikutnya & slide detail juknis') + upcomingHtml();
+  var h = '<section class="sheet">' + head('Info tambahan', 'Info umum, promo berikutnya & slide detail juknis');
   h += '<section class="panel"><div class="ph"><h2>Info umum</h2><span class="sub" style="margin-left:auto">' + INF.length + ' info</span></div>'
     + (INF.length ? '<div class="xl">' + INF.map(function (e, k) {
         return '<button class="xb" data-info="' + k + '"><span class="x" style="background:var(--orange-tint);color:var(--orange-2)">' + svg('info') + '</span><span><b>' + esc(e.title || 'Info tambahan') + '</b><small>' + esc(e.sub || e.lead || 'berlaku untuk semua promo') + '</small></span><span class="go">' + svg('next') + '</span></button>';
       }).join('') + '</div>' : '<div class="empty">Tidak ada info umum bulan ini.</div>') + '</section>';
+  h += upcomingHtml();
   h += '<section class="panel"><div class="ph"><h2>Detail per promo</h2><span class="sub" style="margin-left:auto">' + withX.length + ' promo</span></div>'
     + (withX.length ? '<div class="xl">' + withX.map(function (p) {
         var c = colorOf(p.cat);
