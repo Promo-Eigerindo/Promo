@@ -215,7 +215,7 @@ table.gt{border-collapse:separate;border-spacing:0;font-size:11px;width:100%;min
 .lvt td{padding:7px 10px;border-top:1px solid var(--line)}
 @media (min-width:960px){.ktiles{grid-template-columns:repeat(4,minmax(0,1fr))}.kt b{font-size:28px}}
 </style>
-<link rel="stylesheet" href="ppt.css?v=50">
+<link rel="stylesheet" href="ppt.css?v=51">
 <link rel="stylesheet" href="modern.css?v=41">
 </head>
 <body class="locked">
@@ -483,7 +483,16 @@ function state(p) {
   if (isHeld(p)) return { hold: true, on: false, next: null, past: false, end: null, left: null, to: null };
   return { on: on, end: end, next: next, past: !on && !next, left: end ? dayDiff(D, end) : null, to: next ? dayDiff(D, next) : null };
 }
-function isHeld(p) { return !!(p && p.hold && p.hold.on); }
+/* pita info dari pojok kanan atas slide PPT (disimpan sebagai poin ketentuan "BANNER: judul || keterangan") */
+function pFlag(p) {
+  var b = ((p && p.ket) || []).filter(function (t) { return /^BANNER:/i.test(t); })[0]; if (!b) return null;
+  var a = b.replace(/^BANNER:\s*/i, '').split(/\s*\|\|\s*/), t = a[0] || '';
+  return { t: t, s: a.slice(1).join(' '), k: /HOLD|DITAHAN/i.test(t) ? 'hold' : /^\s*(⚠|❗|‼)/.test(t) || /HANYA|BERAKHIR|STOP/i.test(t) ? 'warn' : 'info' };
+}
+function isHeld(p) {
+  if (p && !(p.hold && p.hold.on)) { var f = pFlag(p); if (f && f.k === 'hold') p.hold = { on: true, note: f.s || 'sesuai juknis', at: '', auto: 1 }; }
+  return !!(p && p.hold && p.hold.on);
+}
 function rangeTxt(rs) {
   return (rs || []).map(function (r) {
     if (r[0] === r[1]) return fmtDateS(r[0]);
@@ -511,6 +520,7 @@ function promoCard(p) {
     + '<span class="cat">' + esc(catLabel(p.cat)) + '</span><b>' + esc(p.title) + '</b>' + badgeOf(state(p))
     + (U && (U.talk || U.info) ? '<span class="ug-tk">' + svg('talk') + 'Ada sales talk</span>' : '')
     + (H && p.hold.note ? '<span class="hnote">' + esc(p.hold.note) + '</span>' : '')
+    + (function () { var f = pFlag(p); return f && f.k !== 'hold' ? '<span class="pflag-c ' + f.k + '">' + esc(f.t) + '</span>' : ''; })()
     + '<span class="meta"><span>' + svg('cal') + esc(rangeTxt(p.ranges)) + (p.exact ? '' : ' · lihat ketentuan') + '</span>'
     + (p.minTrx && !/tidak ada/i.test(p.minTrx) ? '<span>' + svg('tag') + 'Min. ' + esc(String(p.minTrx).replace(/^\s*min(imal|\.)?\s*/i, '')) + '</span>' : '')
     + (p.excel && p.excel.length ? '<span>' + svg('sheet') + p.excel.length + ' file list artikel</span>' : '')
@@ -1130,17 +1140,20 @@ function openPromo(id) {
   var c = colorOf(p.cat), PL = p.excel || [], lf = function (t) { return linkify(t || '', PL); }, row = function (k, v) { return v ? '<div><dt>' + k + '</dt><i>:</i><dd>' + lf(v) + '</dd></div>' : ''; };
   var noFoot = function (t) { return String(t || '').replace(/\s*EIGER ADVENTURE\s*\|.*$/i, '').trim(); };
   var tips = noFoot(String(p.tips || '').replace(/^[^A-Za-z]*TIPS\s*KASIR\s*:?\s*/i, ''));
-  var ket = (p.ket || []).filter(function (t) { return !/^EIGER ADVENTURE\s*\|/i.test(t) && !/^[^A-Za-z]*TIPS KASIR/i.test(t); });
+  var ket = (p.ket || []).filter(function (t) { return !/^EIGER ADVENTURE\s*\|/i.test(t) && !/^[^A-Za-z]*TIPS KASIR/i.test(t) && !/^BANNER:/i.test(t); });
+  var knote = ket.filter(function (t) { return /^\s*★/.test(t); }); ket = ket.filter(function (t) { return !/^\s*★/.test(t); });
+  var FL = pFlag(p);
   if (!tips) (p.ket || []).forEach(function (t) { var mm = t.match(/^[^A-Za-z]*TIPS KASIR\s*:?\s*(.*)$/i); if (mm) tips = mm[1]; });
   var mark = function (ok) { return ok ? '<span class="ok" aria-label="berhasil">' + svg('check') + '</span>' : '<span class="no" aria-label="tidak berlaku">' + svg('x') + '</span>'; };
   var html = '<div class="ov" id="ov"><div class="drawer sld" role="dialog" aria-modal="true" aria-label="' + esc(p.title) + '" style="--c:' + c + '">'
     + '<div class="sld-top"><div class="sld-hd"><h2>' + esc(p.title) + '</h2><span class="cap">SYARAT KETENTUAN &amp; CONTOH PENERAPAN</span><button class="x" data-close aria-label="Tutup">' + svg('x') + '</button></div><div class="sld-acc"></div></div>'
-    + (isHeld(p) ? '<div class="holdban"><b>⛔ PROMO INI SEDANG DITAHAN (HOLD)</b><span>Jangan dijalankan di kasir sampai ada info lanjutan dari admin.' + (p.hold.note ? ' Alasan: ' + esc(p.hold.note) + '.' : '') + ' Ditahan sejak ' + fmtDate(String(p.hold.at || '').slice(0, 10)) + '.</span></div>' : '')
+    + (isHeld(p) ? '<div class="holdban"><b>⛔ PROMO INI SEDANG DITAHAN (HOLD)</b><span>Jangan dijalankan di kasir sampai ada info lanjutan dari admin.' + (p.hold.note ? ' Alasan: ' + esc(p.hold.note) + '.' : '') + (p.hold.at ? ' Ditahan sejak ' + fmtDate(String(p.hold.at || '').slice(0, 10)) + '.' : '') + '</span></div>' : '')
+    + (FL && FL.k !== 'hold' ? '<div class="pflag ' + FL.k + '"><b>' + esc(FL.t) + '</b>' + (FL.s ? '<span>' + lf(FL.s) + '</span>' : '') + '</div>' : '')
     + '<div class="sld-meta"><span class="dcat">' + esc(catLabel(p.cat)) + '</span>' + badgeOf(state(p)) + (isStar(p) ? '<span class="ug-badge in">★ PROMO UTAMA</span>' : '') + (ugOf(p) && (ugOf(p).talk || ugOf(p).info) ? '<button class="ug-jump" data-totalk>' + svg('talk') + 'Lihat sales talk ↓</button>' : '') + '</div>'
     + '<div class="sld-cols"><div>'
       + '<h3 class="sl-sec">Syarat &amp; Ketentuan</h3><dl class="skr" style="margin:0">' + row('Periode', p.periode || rangeTxt(p.ranges)) + row('Min. Transaksi', p.minTrx) + row('Maks. Transaksi', p.maxTrx)
       + row('Berlaku di', p.berlaku) + row('Produk', p.produk) + '</dl>'
-      + (ket.length ? '<div class="klbl">KETENTUAN:</div><ul class="kli">' + ket.map(function (t) { return '<li>' + lf(t) + '</li>'; }).join('') + '</ul>' : '')
+      + (ket.length || knote.length ? '<div class="klbl">KETENTUAN:' + knote.map(function (t) { return '<span class="knote">' + esc(t) + '</span>'; }).join('') + '</div>' + (ket.length ? '<ul class="kli">' + ket.map(function (t) { return '<li>' + lf(t) + '</li>'; }).join('') + '</ul>' : '') : '')
       + (tips ? '<div class="ktip">💡 <b>TIPS KASIR:</b> ' + lf(tips) + '</div>' : '')
     + '</div><div>'
       + (p.contoh && p.contoh.length ? '<h3 class="sl-sec">Contoh Penerapan</h3>' + p.contoh.map(function (e, i) {
