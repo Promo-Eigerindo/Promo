@@ -62,7 +62,7 @@ textarea.inp{min-height:80px;resize:vertical}
 .btn.warnb{color:var(--orange-2);border-color:#F3C3A8}
 .btn.warnb:hover{background:var(--orange-tint);border-color:var(--orange)}
 </style>
-<link rel="stylesheet" href="ppt.css?v=48">
+<link rel="stylesheet" href="ppt.css?v=50">
 <link rel="stylesheet" href="modern.css?v=41">
 </head>
 <body class="locked">
@@ -79,7 +79,7 @@ textarea.inp{min-height:80px;resize:vertical}
     <div class="err" id="aErr"></div>
     <button type="button" class="btn sm" id="aTest" style="margin-top:4px">Tes koneksi server</button>
     <div class="small muted" id="aTestOut" style="margin-top:8px;line-height:1.5"></div>
-    <div class="small muted" style="margin-top:10px">Versi halaman: 49</div>
+    <div class="small muted" style="margin-top:10px">Versi halaman: 50</div>
   </form>
   <p class="gcredit">Website ini dikelola oleh <b>Fany Dzikri Hakim</b></p>
 </div>
@@ -107,10 +107,11 @@ textarea.inp{min-height:80px;resize:vertical}
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js"></script>
-<script src="icons.js?v=43"></script>
+<script src="icons.js?v=50"></script>
 <script src="parse.js?v=32"></script>
 <script src="slide.js?v=19"></script>
 <script src="matpom.js?v=48"></script>
+<script src="talk.js?v=50"></script>
 <script src="memo.js?v=43"></script>
 <script src="shot.js?v=49"></script>
 <script src="artikel.js?v=38"></script>
@@ -246,10 +247,11 @@ function boot() {
 
 /* ----------------------------------------------------------- render */
 var ANAV = [['home', 'Beranda', 'home'], ['promo', 'Promo', 'list'], ['terbit', 'Unggah', 'upload'], ['toko', 'Toko', 'store'], ['aktif', 'Aktivitas', 'history']];
-var ASNAV = [['home', 'Beranda', 'home'], ['terbit', 'Unggah juknis', 'upload', 'cta'], ['promo', 'Promo tersimpan', 'list'], ['artikel', 'List artikel promo', 'sheet'], ['foto', 'Foto produk', 'image'], ['memo', 'Arsip memo', 'memo'], ['materi', 'Materi promo', 'folder'], ['matpom', 'Monitoring materi', 'chart'], ['toko', 'Daftar toko', 'store'], ['aktif', 'Toko & HO online', 'users']];
+var ASNAV = [['home', 'Beranda', 'home'], ['terbit', 'Unggah juknis', 'upload', 'cta'], ['promo', 'Promo tersimpan', 'list'], ['unggul', 'Promo utama & sales talk', 'star'], ['artikel', 'List artikel promo', 'sheet'], ['foto', 'Foto produk', 'image'], ['memo', 'Arsip memo', 'memo'], ['materi', 'Materi promo', 'folder'], ['matpom', 'Monitoring materi', 'chart'], ['toko', 'Daftar toko', 'store'], ['aktif', 'Toko & HO online', 'users']];
 var TITLES = { terbit: ['Unggah & terbitkan', 'Baca juknis, koreksi, lalu terbitkan ke seluruh toko'], promo: ['Promo tersimpan', 'Versi yang sedang dilihat toko'],
   artikel: ['List artikel promo', 'Excel list artikel per bulan, dipakai toko untuk cek stok promo'],
   foto: ['Foto produk', 'File link foto per artikel & warna, tampil di cek stok toko'],
+  unggul: ['Promo utama & sales talk', 'Tandai promo unggulan (disorot di toko) dan isi sales talk-nya'],
   memo: ['Arsip memo', 'Upload memo PDF / gambar, tersimpan per tahun & bulan untuk toko'],
   materi: ['Materi promo', 'Link folder materi (KV, desain, video) yang dibuka toko'],
   matpom: ['Monitoring pemasangan materi', 'Toko lapor foto pemasangan, HO & admin pantau % per toko, branch, regional'],
@@ -280,7 +282,7 @@ function render() {
   var v = $('#view');
   if (A.tab === 'home' || !TITLES[A.tab]) { A.tab = 'home'; v.innerHTML = viewHome(); return; }
   var T = TITLES[A.tab];
-  var body = A.tab === 'terbit' ? viewTerbit() : A.tab === 'promo' ? viewPromo() : A.tab === 'artikel' ? viewArtA() : A.tab === 'foto' ? viewFotoA() : A.tab === 'materi' ? viewMateriA() : A.tab === 'memo' ? '<div data-arsipadm></div>' : A.tab === 'matpom' ? viewMatpomA() : A.tab === 'toko' ? viewToko() : viewAktif();
+  var body = A.tab === 'terbit' ? viewTerbit() : A.tab === 'promo' ? viewPromo() : A.tab === 'unggul' ? viewUnggul() : A.tab === 'artikel' ? viewArtA() : A.tab === 'foto' ? viewFotoA() : A.tab === 'materi' ? viewMateriA() : A.tab === 'memo' ? '<div data-arsipadm></div>' : A.tab === 'matpom' ? viewMatpomA() : A.tab === 'toko' ? viewToko() : viewAktif();
   v.innerHTML = '<section class="sheet"><div class="pagehead" style="margin:0"><button class="back" data-go="home" aria-label="Kembali">' + svg('back') + '</button>'
     + '<div><h1>' + T[0] + '</h1><p>' + T[1] + '</p></div></div></section>' + body;
   if (A.tab === 'aktif') loadLog();
@@ -397,6 +399,45 @@ function viewPromo() {
     + '<div class="card"><h2>' + list.length + ' promo</h2><p class="lead"><b>Hold</b> = promo ditahan sementara: toko tetap melihatnya, tapi diberi tanda merah DITAHAN dan tidak dihitung berjalan. <b>Hapus</b> = promo hilang dari halaman toko. Keduanya langsung berlaku tanpa terbit ulang.</p>' + promoList(list, 'r') + '</div>'
     + (memos.length ? '<div class="card"><h2>Memo</h2>' + memoList(memos) + '</div>' : '');
 }
+
+/* ----------------------------------------------------- tab: promo utama & sales talk */
+function viewUnggul() {
+  var ms = A.data.months;
+  if (!ms.length) return '<div class="card"><h2>Belum ada promo</h2><p class="lead">Unggah juknis dulu.</p></div>';
+  var m = A.pm && ms.indexOf(A.pm) >= 0 ? A.pm : ms[ms.length - 1]; A.pm = m;
+  var list = A.data.promos.filter(function (p) { return p.month === m; });
+  var infos = ((A.data.bulan[m] || {}).info || []).map(function (x) { return x.title; }).filter(Boolean);
+  var nStar = list.filter(function (p) { var r = UG.of(A.data, p); return r && r.star; }).length;
+  return '<div class="card"><h2>Promo utama & sales talk</h2>'
+    + '<p class="lead">Ketuk ☆ untuk menjadikan promo <b>utama/unggulan</b> (boleh lebih dari satu): di halaman toko promo ini tampil paling atas dan disorot. Tekan <b>Sales talk</b> untuk menulis jurus up-selling yang muncul di detail promo.</p>'
+    + '<label class="fl" style="max-width:260px">Bulan<select class="inp" id="pmSel">' + ms.map(function (x) { return '<option value="' + x + '"' + (x === m ? ' selected' : '') + '>' + fmtMonth(x) + '</option>'; }).join('') + '</select></label>'
+    + '<div class="small muted">' + nStar + ' promo utama di ' + fmtMonth(m) + '</div></div>'
+    + '<div class="card ug-list">' + list.map(function (p) {
+        var r = UG.of(A.data, p), on = r && r.star, op = A.ugOpen === p.id;
+        return '<div class="ug-r' + (on ? ' on' : '') + '"><button class="ug-star" data-act="ugStar" data-id="' + esc(p.id) + '" title="' + (on ? 'Hapus dari promo utama' : 'Jadikan promo utama') + '">' + (on ? '★' : '☆') + '</button>'
+          + '<span class="ug-t"><b>' + esc(p.title) + '</b><small>' + esc(p.cat) + (r && r.talk ? ' · <i>✓ sales talk</i>' : '') + (r && r.info ? ' · slide: ' + esc(r.info) : '') + '</small></span>'
+          + '<button class="btn sm' + (op ? ' primary' : '') + '" data-act="ugOpen" data-id="' + esc(p.id) + '">' + (op ? 'Tutup' : 'Sales talk') + '</button></div>'
+          + (op ? '<div class="ug-ed" id="ugEd"><div class="ug-tb"><button class="btn sm" data-act="ugTpl">Isi contoh (Sales Talk Cashback)</button><button class="btn sm" data-act="ugPrev">Pratinjau</button></div>' + UG.form(r, infos)
+            + '<div class="ug-pv" id="ugPv">' + (r && r.talk ? UG.html(r.talk) : '') + '</div>'
+            + '<div class="row-act"><button class="btn primary" data-act="ugSave" data-id="' + esc(p.id) + '">Simpan sales talk</button>' + (r && (r.talk || r.info) ? '<button class="btn danger" data-act="ugClear" data-id="' + esc(p.id) + '">Hapus sales talk</button>' : '') + '</div></div>' : '');
+      }).join('') + '</div>';
+}
+async function ugPost(p, patch) {
+  var r = UG.of(A.data, p) || {}, q = Object.assign({ a: 'unggulSave', month: p.month, title: p.title, star: !!r.star, talk: r.talk || null, info: r.info || '' }, patch);
+  var res = await post(q); A.data.unggul = res.unggul || []; render(); return res;
+}
+document.addEventListener('click', async function (e) {
+  var b = e.target.closest && e.target.closest('[data-act^="ug"]'); if (!b) return;
+  var k = b.dataset.act, p = A.data.promos.filter(function (x) { return x.id === b.dataset.id; })[0], ed = document.getElementById('ugEd');
+  try {
+    if (k === 'ugStar' && p) { b.disabled = true; var on = !(UG.of(A.data, p) || {}).star; await ugPost(p, { star: on }); toast(on ? '★ Jadi promo utama. Langsung tampil di toko.' : 'Dihapus dari promo utama.'); }
+    else if (k === 'ugOpen') { A.ugOpen = A.ugOpen === b.dataset.id ? '' : b.dataset.id; render(); }
+    else if (k === 'ugTpl' && ed) { var keepInfo = (ed.querySelector('[data-ug="info"]') || {}).value; ed.querySelector('.ug-f').outerHTML = UG.form({ talk: UG.TPL, info: keepInfo }, Array.prototype.map.call(ed.querySelectorAll('[data-ug="info"] option'), function (o) { return o.value; }).filter(Boolean)); document.getElementById('ugPv').innerHTML = UG.html(UG.TPL); toast('Contoh diisi. Ubah sesuai promo, lalu Simpan.'); }
+    else if (k === 'ugPrev' && ed) { var v = UG.read(ed); document.getElementById('ugPv').innerHTML = v.talk ? UG.html(v.talk) : '<div class="empty">Belum ada isi.</div>'; }
+    else if (k === 'ugSave' && p && ed) { var v2 = UG.read(ed); b.disabled = true; await ugPost(p, { talk: v2.talk, info: v2.info }); toast('Sales talk tersimpan.'); }
+    else if (k === 'ugClear' && p) { if (!confirm('Hapus sales talk promo ini?')) return; await ugPost(p, { talk: null, info: '' }); A.ugOpen = ''; render(); toast('Sales talk dihapus.'); }
+  } catch (er) { b.disabled = false; toast('Gagal: ' + (er.message || er)); }
+});
 
 /* ----------------------------------------------------- tab: daftar toko */
 function normH(v) { return String(v == null ? '' : v).toLowerCase().replace(/[^a-z0-9]/g, ''); }
