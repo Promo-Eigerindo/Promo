@@ -362,9 +362,10 @@
       var m = l.t.match(/^(Periode|Min\.?\s*Transaksi|Maks\.?\s*Transaksi|Berlaku di|Produk)\s*:\s*(.*)$/i);
       if (m) f[m[1].toLowerCase().replace(/[^a-z]/g, '')] = m[2].trim();
     });
-    var kY = null, tY = null;
+    var kY = null, tY = null, note = '';
     L.forEach(function (l) {
-      if (/^KETENTUAN:?$/i.test(l.t)) kY = l.y;
+      var km = l.t.match(/^KETENTUAN\s*:?\s*(.*)$/i);
+      if (km && kY == null) { kY = l.y; note = km[1].trim(); }
       if (/^TIPS\s*KASIR/i.test(l.t)) tY = l.y;
     });
     var ket = kY != null ? L.filter(function (l) { return l.y > kY && (tY == null || l.y < tY - 2) && !/^EIGER ADVENTURE\s*\|/i.test(l.t); }).map(function (l) { return l.t; })
@@ -394,6 +395,12 @@
           : !/tidak|ditolak|<|harga normal|bunga normal|^bukan|gagal|belum|lewat|di luar|luar jam|kurang|hangus/i.test(hasil + ' ' + e.judul) };
     });
 
+    // keterangan khusus di sebelah label KETENTUAN (mis. "★ Khusus produk EIGER …") → poin pertama ketentuan
+    if (note) ket.unshift(note);
+    // pita info di pojok kanan atas slide (mis. "🔄 LIST V02 BERLAKU PER 10 DES" / "⏸️ PROMO DI-HOLD SEMENTARA")
+    var fl = items.filter(function (i) { return i.y >= 5 && i.y < 52 && i.x >= 440 && !/^SYARAT\s*(&|DAN)?\s*KETENTUAN/i.test(i.s.trim()); })
+      .sort(function (a, b) { return a.y - b.y || a.x - b.x; }).map(function (i) { return i.s.replace(/\s+/g, ' ').trim(); }).filter(Boolean);
+    if (fl.length) ket.unshift('BANNER: ' + fl[0] + (fl.length > 1 ? ' || ' + fl.slice(1).join(' ') : ''));
     var per = f.periode || defPeriode || '';
     var P = parsePeriode(per, null);
     var berlaku = f.berlakudi || '';
