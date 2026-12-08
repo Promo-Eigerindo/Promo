@@ -215,7 +215,7 @@ table.gt{border-collapse:separate;border-spacing:0;font-size:11px;width:100%;min
 .lvt td{padding:7px 10px;border-top:1px solid var(--line)}
 @media (min-width:960px){.ktiles{grid-template-columns:repeat(4,minmax(0,1fr))}.kt b{font-size:28px}}
 </style>
-<link rel="stylesheet" href="ppt.css?v=48">
+<link rel="stylesheet" href="ppt.css?v=50">
 <link rel="stylesheet" href="modern.css?v=41">
 </head>
 <body class="locked">
@@ -269,9 +269,10 @@ table.gt{border-collapse:separate;border-spacing:0;font-size:11px;width:100%;min
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js"></script>
-<script src="icons.js?v=43"></script>
+<script src="icons.js?v=50"></script>
 <script src="slide.js?v=19"></script>
 <script src="matpom.js?v=48"></script>
+<script src="talk.js?v=50"></script>
 <script src="memo.js?v=43"></script>
 <script src="shot.js?v=49"></script>
 <script src="artikel.js?v=38"></script>
@@ -501,10 +502,14 @@ function badgeOf(S) {
   if (S.next) return S.to === 1 ? '<span class="tg warm">Mulai besok</span>' : '<span class="tg warm">Mulai ' + fmtDateS(S.next) + ' · ' + S.to + ' hari lagi</span>';
   return '<span class="tg">Sudah berakhir</span>';
 }
+function ugOf(p) { return window.UG ? UG.of(App.data, p) : null; }
+function isStar(p) { var r = ugOf(p); return !!(r && r.star); }
 function promoCard(p) {
-  var H = isHeld(p);
-  return '<button class="pcard' + (H ? ' held' : '') + '" data-p="' + esc(p.id) + '" style="--c:' + colorOf(p.cat) + '">'
+  var H = isHeld(p), U = ugOf(p), star = U && U.star;
+  return '<button class="pcard' + (H ? ' held' : '') + (star ? ' star' : '') + '" data-p="' + esc(p.id) + '" style="--c:' + colorOf(p.cat) + '">'
+    + (star ? '<span class="ug-badge">★ PROMO UTAMA</span>' : '')
     + '<span class="cat">' + esc(catLabel(p.cat)) + '</span><b>' + esc(p.title) + '</b>' + badgeOf(state(p))
+    + (U && (U.talk || U.info) ? '<span class="ug-tk">' + svg('talk') + 'Ada sales talk</span>' : '')
     + (H && p.hold.note ? '<span class="hnote">' + esc(p.hold.note) + '</span>' : '')
     + '<span class="meta"><span>' + svg('cal') + esc(rangeTxt(p.ranges)) + (p.exact ? '' : ' · lihat ketentuan') + '</span>'
     + (p.minTrx && !/tidak ada/i.test(p.minTrx) ? '<span>' + svg('tag') + 'Min. ' + esc(String(p.minTrx).replace(/^\s*min(imal|\.)?\s*/i, '')) + '</span>' : '')
@@ -516,8 +521,8 @@ function monthMemos() { return (App.data.memos || []).filter(function (m) { retu
 function split(list) {
   var on = [], soon = [], past = [], hold = [];
   list.forEach(function (p) { var S = state(p); (S.hold ? hold : S.on ? on : S.next ? soon : past).push(p); });
-  on.sort(function (a, b) { return catRank(a.cat) - catRank(b.cat) || (state(a).left || 99) - (state(b).left || 99) || byPrio(a, b); });
-  soon.sort(function (a, b) { return catRank(a.cat) - catRank(b.cat) || (state(a).to || 99) - (state(b).to || 99) || byPrio(a, b); });
+  on.sort(function (a, b) { return isStar(b) - isStar(a) || catRank(a.cat) - catRank(b.cat) || (state(a).left || 99) - (state(b).left || 99) || byPrio(a, b); });
+  soon.sort(function (a, b) { return isStar(b) - isStar(a) || catRank(a.cat) - catRank(b.cat) || (state(a).to || 99) - (state(b).to || 99) || byPrio(a, b); });
   return { on: on, soon: soon, past: past, hold: hold };
 }
 function liveHO(all) { return (App.online || []).filter(function (o) { return o.kind === 'ho' && o.ago < (all ? 3600 : 180) && !(App.ho && String(o.code) === String(App.site.code)); }); }
@@ -772,6 +777,17 @@ function monthSelect() {
 }
 function countExcel(list) { var n = 0; list.forEach(function (p) { n += (p.excel || []).length; }); return n; }
 
+function ugStrip(list) {
+  var L = list.filter(isStar); if (!L.length) return '';
+  return '<section class="ug-strip"><div class="ug-sh"><b>★ Promo utama bulan ini</b><span>Prioritaskan &amp; tawarkan ke setiap customer</span></div><div class="ug-cards">'
+    + L.map(function (p) { var U = ugOf(p), S = state(p);
+        return '<div class="ug-c" style="--c:' + colorOf(p.cat) + '"><span class="ug-cat">' + esc(catLabel(p.cat)) + '</span><b>' + esc(p.title) + '</b><span class="ug-per">' + esc(rangeTxt(p.ranges)) + '</span>' + badgeOf(S)
+          + '<span class="ug-btns"><button class="btn sm" data-p="' + esc(p.id) + '">Detail promo</button>' + (U.talk || U.info ? '<button class="btn sm ug-go" data-talk="' + esc(p.id) + '">' + svg('talk') + 'Sales talk</button>' : '') + '</span></div>';
+      }).join('') + '</div></section>';
+}
+document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-talk]'); if (!b) return; e.stopPropagation(); openPromo(b.dataset.talk); setTimeout(function () { var t = document.querySelector('#ov .st-wrap'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120); }, true);
+document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-talkslide]'); if (!b) return; e.stopPropagation(); var I = ((App.data.bulan[App.month] || {}).info || []); for (var k = 0; k < I.length; k++) if (I[k].title === b.dataset.talkslide) { openInfo(k); break; } }, true);
+document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-totalk]'); if (!b) return; var t = document.querySelector('#ov .st-wrap'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 function vHome() {
   var list = monthPromos(), S = split(list), memos = monthMemos(), B = App.data.bulan[App.month] || {}, live = liveSites().length;
   var ms = App.data.months, m = App.month, mi = m ? +m.slice(5) - 1 : 0, n = m ? dimOf(m) : 30, yr = m ? m.slice(0, 4) : '';
@@ -795,6 +811,7 @@ function vHome() {
     + '<button data-go="jalan" data-tab="soon"><b>' + S.soon.length + '</b><small>akan berjalan</small></button>'
     + '<button data-go="semua"><b>' + list.length + '</b><small>total program</small></button></div>'
     + '<div class="who"><span>' + (App.ho ? '<span class="admtag ho">HO</span><b>' + esc(App.site.name) + '</b>' : App.admin ? '<span class="admtag">ADMIN</span><b>' + esc(App.site.name) + '</b>' : 'Toko <b>' + esc(App.site.code) + (App.site.name ? ' · ' + esc(App.site.name) : '') + '</b>') + '</span>' + adminOnlineTxt() + '<span>' + fmtDate(App.today) + '</span><span class="chip live" style="background:rgba(255,255,255,.12);color:#fff">' + live + ' toko' + (liveHO().length ? ' · ' + liveHO().length + ' HO' : '') + ' online</span></div></section>'
+    + ugStrip(list)
     + '<div class="qgrid">' + tiles.map(function (t, i) {
         return '<button class="ic" data-tile="' + i + '" style="--c:' + t[3] + ';--t:' + t[4] + '"><span class="i">' + svg(t[2]) + '</span><span>' + t[1] + '</span>' + (t[5] ? '<span class="bd">' + t[5] + '</span>' : '') + '</button>';
       }).join('') + '</div>' + '<div data-mpban></div>';
@@ -1118,7 +1135,7 @@ function openPromo(id) {
   var html = '<div class="ov" id="ov"><div class="drawer sld" role="dialog" aria-modal="true" aria-label="' + esc(p.title) + '" style="--c:' + c + '">'
     + '<div class="sld-top"><div class="sld-hd"><h2>' + esc(p.title) + '</h2><span class="cap">SYARAT KETENTUAN &amp; CONTOH PENERAPAN</span><button class="x" data-close aria-label="Tutup">' + svg('x') + '</button></div><div class="sld-acc"></div></div>'
     + (isHeld(p) ? '<div class="holdban"><b>⛔ PROMO INI SEDANG DITAHAN (HOLD)</b><span>Jangan dijalankan di kasir sampai ada info lanjutan dari admin.' + (p.hold.note ? ' Alasan: ' + esc(p.hold.note) + '.' : '') + ' Ditahan sejak ' + fmtDate(String(p.hold.at || '').slice(0, 10)) + '.</span></div>' : '')
-    + '<div class="sld-meta"><span class="dcat">' + esc(catLabel(p.cat)) + '</span>' + badgeOf(state(p)) + '</div>'
+    + '<div class="sld-meta"><span class="dcat">' + esc(catLabel(p.cat)) + '</span>' + badgeOf(state(p)) + (isStar(p) ? '<span class="ug-badge in">★ PROMO UTAMA</span>' : '') + (ugOf(p) && (ugOf(p).talk || ugOf(p).info) ? '<button class="ug-jump" data-totalk>' + svg('talk') + 'Lihat sales talk ↓</button>' : '') + '</div>'
     + '<div class="sld-cols"><div>'
       + '<h3 class="sl-sec">Syarat &amp; Ketentuan</h3><dl class="skr" style="margin:0">' + row('Periode', p.periode || rangeTxt(p.ranges)) + row('Min. Transaksi', p.minTrx) + row('Maks. Transaksi', p.maxTrx)
       + row('Berlaku di', p.berlaku) + row('Produk', p.produk) + '</dl>'
@@ -1132,6 +1149,7 @@ function openPromo(id) {
             + (e.pesan ? '<div class="cx-p"><em>Pesan:</em> ' + lf(e.pesan) + '</div>' : '') + '</div>';
         }).join('') : '<h3 class="sl-sec">Contoh Penerapan</h3><div class="empty">Contoh penerapan belum diisi untuk promo ini.</div>')
     + '</div></div>'
+    + (function () { var U = ugOf(p); if (!U || !(U.talk || U.info)) return ''; return '<div class="st-wrap"><h3 class="sl-sec">Sales talk</h3>' + (U.talk ? UG.html(U.talk) : '') + (U.info ? '<button class="btn ug-slide" data-talkslide="' + esc(U.info) + '">' + svg('file') + 'Buka slide sales talk dari PPT</button>' : '') + '</div>'; })()
     + extrasHtml(p)
     + ((p.excel && p.excel.length) || linkedLists(p) ? '<div class="sld-ex">' + (p.excel && p.excel.length ? '<h3 class="sl-sec">List artikel promo</h3><div class="xl">' + p.excel.map(function (x) {
         return '<a href="' + esc(x.u) + '" target="_blank" rel="noopener"><span class="x">' + svg('sheet') + '</span><span><b>' + esc(x.t || 'List artikel') + '</b><small>buka file Excel</small></span><span class="go">' + svg('ext') + '</span></a>';
