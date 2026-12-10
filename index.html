@@ -215,7 +215,7 @@ table.gt{border-collapse:separate;border-spacing:0;font-size:11px;width:100%;min
 .lvt td{padding:7px 10px;border-top:1px solid var(--line)}
 @media (min-width:960px){.ktiles{grid-template-columns:repeat(4,minmax(0,1fr))}.kt b{font-size:28px}}
 </style>
-<link rel="stylesheet" href="ppt.css?v=51">
+<link rel="stylesheet" href="ppt.css?v=52">
 <link rel="stylesheet" href="modern.css?v=41">
 </head>
 <body class="locked">
@@ -992,13 +992,15 @@ function vArtikel() {
   var AL = (B.artikel && B.artikel.lists) || [];
   return '<section class="sheet">' + head('Check artikel promo', fmtMonth(App.month) + ' · ' + (AL.length + rows.length) + ' list')
     + (AL.length ? '<div class="xl" style="margin-bottom:12px">' + AL.map(function (l, i) { return listBtn(l, i); }).join('') + '</div>'
-      + '<button class="btn orange block" data-go="cek" style="margin-bottom:14px">' + 'Cek stok toko saya terhadap list ini' + '</button>' : '')
+      + '<button class="btn orange block" data-go="cek" style="margin-bottom:14px">' + 'Cek stok toko saya terhadap list ini' + '</button>'
+      + '<section class="panel kat-p" id="katBox"><div class="loading"><span class="spin"></span>Menyiapkan katalog promo…</div></section>' : '')
     + '<div class="xl">'
     + (B.fileJuknis ? '<a href="' + esc(B.fileJuknis) + '" target="_blank" rel="noopener"><span class="x" style="background:var(--bad-bg);color:var(--bad)">' + svg('file') + '</span><span><b>Juknis lengkap</b><small>' + esc(B.title || 'File juknis') + '</small></span><span class="go">' + svg('ext') + '</span></a>' : '')
     + rows.map(function (r) {
         return '<a href="' + esc(r.x.u) + '" target="_blank" rel="noopener"><span class="x">' + svg('sheet') + '</span><span><b>' + esc(r.x.t || 'List artikel') + '</b><small>' + esc(r.p.title) + '</small></span><span class="go">' + svg('ext') + '</span></a>';
       }).join('') + '</div>'
-    + (!rows.length && !B.fileJuknis && !AL.length ? '<div class="empty">Belum ada list artikel untuk bulan ini.</div>' : '') + '</section>';
+    + (!rows.length && !B.fileJuknis && !AL.length ? '<div class="empty">Belum ada list artikel untuk bulan ini.</div>' : '') + '</section>'
+    + (AL.length ? (setTimeout(katInit, 0), '') : '');
 }
 var PV = { at: 0, data: null, busy: false };
 function loadPV() {
@@ -1462,6 +1464,94 @@ document.addEventListener('input', function (e) {
 document.addEventListener('dragover', function (e) { var d = e.target.closest && e.target.closest('#dropCek'); if (d) { e.preventDefault(); d.classList.add('over'); } });
 document.addEventListener('dragleave', function (e) { var d = e.target.closest && e.target.closest('#dropCek'); if (d) d.classList.remove('over'); });
 document.addEventListener('drop', function (e) { var d = e.target.closest && e.target.closest('#dropCek'); if (!d) return; e.preventDefault(); d.classList.remove('over'); if (e.dataTransfer.files[0]) readCek(e.dataTransfer.files[0]); });
+
+/* ======================================== katalog promo (foto · harga · diskon) */
+/* 1 kartu = 1 artikel 12 digit, dikelompokkan per promo (list yang terhubung ke promo yang sama digabung) */
+var KAT = { g: 0, q: '', sort: 'disc', n: 48 };
+function katGroups() {
+  var m = App.month, lists = App.art[m] || [], sig = artSig(m);
+  if (App._katG && App._katG.sig === m + sig && App._katG.src === lists) return App._katG.G;
+  var G = [], by = {};
+  lists.forEach(function (l) {
+    var k = l.promoId || ('L:' + l.name), g = by[k];
+    if (!g) { var pr = (App.data.promos || []).filter(function (x) { return x.id === l.promoId; })[0]; g = by[k] = { key: k, p: pr || null, title: pr ? pr.title : l.name, lists: [], rows: [], seen: {} }; G.push(g); }
+    g.lists.push(l.name);
+    l.rows.forEach(function (r) { var c = String(r[0]); if (g.seen[c]) return; g.seen[c] = 1; g.rows.push({ l: l, r: r }); });
+  });
+  G.forEach(function (g) { delete g.seen; });
+  App._katG = { sig: m + sig, src: lists, G: G };
+  return G;
+}
+function katPrice(x) {
+  if (x.pr) return x.pr;
+  var K = App._katK, r = x.r, c = String(r[0]);
+  var kn = K ? (K.sku[c] || K.key[lvKey(r)] || K.gen[c.slice(0, 9)] || 0) : 0;
+  return (x.pr = window.Artikel.priceOf(x.l, r, kn));
+}
+function katInit() {
+  var box = $('#katBox'); if (!box) return;
+  var m = App.month;
+  if (!App.art[m] || App.artSig[m] !== artSig(m)) {
+    loadArt(m).then(function () { if (App.view === 'artikel') katInit(); }).catch(function (e) { var b = $('#katBox'); if (b) b.innerHTML = '<div class="empty">Katalog belum bisa dimuat: ' + esc(e.message) + '</div>'; });
+    return;
+  }
+  var G = katGroups(); if (!G.length) { box.remove(); return; }
+  if (KAT.g >= G.length) KAT.g = 0;
+  box.innerHTML = '<div class="ph"><h2>Katalog promo</h2><span class="sub" style="margin-left:auto">foto · harga · diskon per artikel</span></div>'
+    + '<div class="kat-tabs">' + G.map(function (g, i) {
+        var star = g.p && isStar(g.p), H = g.p && isHeld(g.p);
+        return '<button data-kg="' + i + '" class="' + (i === KAT.g ? 'on' : '') + (H ? ' held' : '') + '">' + (star ? '★ ' : '') + esc(shortT(g.title)) + '<small>' + g.rows.length.toLocaleString('id-ID') + ' artikel' + (H ? ' · ditahan' : '') + '</small></button>';
+      }).join('') + '</div>'
+    + '<div class="kat-info" id="katInfo"></div>'
+    + '<div class="cfil"><input class="inp" id="katQ" type="search" placeholder="Cari kode, nama, atau warna…" value="' + esc(KAT.q) + '">'
+    + '<select class="inp" id="katS" style="flex:0 1 190px">' + [['disc', 'Diskon terbesar'], ['murah', 'Harga termurah'], ['mahal', 'Harga termahal'], ['nama', 'Nama A–Z'], ['list', 'Urutan list']].map(function (o) { return '<option value="' + o[0] + '"' + (KAT.sort === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'
+    + '<div id="katGrid"></div>';
+  katGrid();
+  if (!App._katK && !App._katKing) { App._katKing = 1; loadKat().then(function (K) { App._katK = K || null; if (K) { G.forEach(function (g) { g.rows.forEach(function (x) { if (x.pr && !x.pr.normal) delete x.pr; }); }); if ($('#katGrid')) katGrid(); } }); }
+}
+function katGrid() {
+  var el = $('#katGrid'), G = katGroups(), g = G[KAT.g]; if (!el || !g) return;
+  var inf = $('#katInfo');
+  if (inf) inf.innerHTML = (g.p ? '<button class="kat-pl" data-p="' + esc(g.p.id) + '"><b>' + esc(g.p.title) + '</b><span>' + esc(g.p.periode || rangeTxt(g.p.ranges)) + ' · lihat juknis promo</span>' + svg('next') + '</button>' : '')
+    + '<div class="small muted">List: ' + g.lists.map(esc).join(' · ') + '</div>';
+  var q = KAT.q.trim().toLowerCase();
+  var rows = q ? g.rows.filter(function (x) { return (x.r[0] + ' ' + x.r[1]).toLowerCase().indexOf(q) >= 0; }) : g.rows.slice();
+  var pv = function (x) { var p = katPrice(x); return p.promo || p.normal || 0; };
+  if (KAT.sort === 'disc') rows.sort(function (a, b) { return (katPrice(b).disc || 0) - (katPrice(a).disc || 0); });
+  else if (KAT.sort === 'murah') rows.sort(function (a, b) { return (pv(a) || 9e12) - (pv(b) || 9e12); });
+  else if (KAT.sort === 'mahal') rows.sort(function (a, b) { return pv(b) - pv(a); });
+  else if (KAT.sort === 'nama') rows.sort(function (a, b) { return String(a.r[1]).localeCompare(String(b.r[1]), 'id'); });
+  var shown = rows.slice(0, KAT.n), FT = !!App.data.foto;
+  el.innerHTML = (shown.length ? '<div class="kat-grid">' + shown.map(function (x) { return katCard(x, FT); }).join('') + '</div>' : '<div class="empty">Tidak ada artikel yang cocok.</div>')
+    + '<p class="small muted" style="text-align:center;margin:12px 0 0">Menampilkan ' + shown.length.toLocaleString('id-ID') + ' dari ' + rows.length.toLocaleString('id-ID') + ' artikel</p>'
+    + (rows.length > shown.length ? '<button class="btn block" data-katmore style="margin-top:8px">Tampilkan ' + Math.min(48, rows.length - shown.length) + ' lagi</button>' : '');
+  if (FT) {
+    var TR = App._katTry || (App._katTry = {});
+    var need = shown.map(function (x) { return lvKey(x.r); }).filter(function (k) { return App.foto[k] === undefined && !App._fpend[k] && !TR[k]; });
+    need.forEach(function (k) { TR[k] = 1; });
+    if (need.length) loadFotoFor(need).then(function () { if (App.view === 'artikel' && $('#katGrid')) katGrid(); });
+  }
+}
+function katCard(x, FT) {
+  var r = x.r, p = katPrice(x), key = lvKey(r), parts = String(r[1] || '').split(','), nm = (parts[0] || r[0]).trim(), sub = parts.slice(1).map(function (t) { return t.trim(); }).filter(Boolean).join(' · ');
+  var f = FT ? App.foto[key] : null, img;
+  if (FT && f === undefined) img = '<span class="kat-im wait"></span>';
+  else if (!f) img = '<span class="kat-im none">' + svg('image') + '<small>Foto menyusul</small></span>';
+  else img = '<button class="kat-im" data-foto="' + esc(key) + '" data-ft="' + esc(nm) + '" data-fs="' + esc(String(r[0]) + (sub ? ' · ' + sub : '')) + '" data-fp="' + esc(priceTxtPlain(p)) + '" aria-label="Lihat foto ' + esc(nm) + '"><img loading="lazy" src="' + esc(window.Foto.url(f.i[0], App.fotoBases, 300)) + '" alt="">' + (f.alt ? '<em>foto warna ' + esc(f.alt) + '</em>' : '') + '</button>';
+  return '<div class="kat-c">' + img + (p.disc ? '<span class="kat-d">-' + p.disc + '%</span>' : '')
+    + '<div class="kat-b"><b class="kat-n">' + esc(nm) + '</b><small class="kat-s">' + esc(String(r[0])) + (sub ? ' · ' + esc(sub) : '') + '</small>'
+    + (p.normal && p.promo ? '<div class="kat-pr"><b>' + rp(p.promo) + '</b><s>' + rp(p.normal) + '</s></div>'
+      : p.normal ? '<div class="kat-pr"><b>' + rp(p.normal) + '</b></div>' : p.disc ? '<div class="kat-pr"><b>Diskon ' + p.disc + '%</b></div>' : '')
+    + '</div></div>';
+}
+document.addEventListener('click', function (e) {
+  var t = e.target, b = t.closest && t.closest('[data-kg]');
+  if (b) { KAT.g = +b.dataset.kg; KAT.n = 48; KAT.q = ''; katInit(); var bx = $('#katBox'); if (bx && bx.getBoundingClientRect().top < 0) bx.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+  if (t.closest && t.closest('[data-katmore]')) { KAT.n += 48; katGrid(); }
+});
+document.addEventListener('change', function (e) { if (e.target.id === 'katS') { KAT.sort = e.target.value; KAT.n = 48; katGrid(); } });
+var katT;
+document.addEventListener('input', function (e) { if (e.target.id === 'katQ') { KAT.q = e.target.value; KAT.n = 48; clearTimeout(katT); katT = setTimeout(katGrid, 250); } });
 
 /* ============================================================ foto produk */
 App.foto = {}; App._fpend = {}; App.fotoBases = null;
