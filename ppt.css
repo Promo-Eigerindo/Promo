@@ -978,7 +978,7 @@ body.shot-mode #view{padding-bottom:110px}
 .kat-pl b{font-size:14px}.kat-pl span{flex:1;font-size:12px;color:var(--muted,#6B7280)}.kat-pl svg{width:18px;height:18px;flex:0 0 auto}
 .kat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-top:12px}
 @media (max-width:560px){.kat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}}
-.kat-c{position:relative;display:flex;flex-direction:column;border:1px solid var(--line,#E3E7EE);border-radius:14px;overflow:hidden;background:#fff;transition:transform .18s,box-shadow .18s}
+.kat-c{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:flex;flex-direction:column;border:1px solid var(--line,#E3E7EE);border-radius:14px;overflow:hidden;background:#fff;transition:transform .18s,box-shadow .18s}
 .kat-c:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(11,37,69,.10)}
 .kat-im{all:unset;position:relative;display:block;aspect-ratio:1/1;background:#F3F5F8;cursor:zoom-in;overflow:hidden}
 .kat-im img{width:100%;height:100%;object-fit:cover;display:block}
@@ -994,3 +994,17 @@ body.shot-mode #view{padding-bottom:110px}
 .kat-pr{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 7px;margin-top:3px}
 .kat-pr b{font-size:15px;color:#C2410C;font-weight:900}.kat-pr s{font-size:11.5px;color:#9AA3AF}
 @media (max-width:560px){.kat-pl{flex-wrap:wrap;gap:2px 8px}.kat-pl b{flex:1 1 calc(100% - 30px)}.kat-pl span{flex:1 1 100%;order:3}.kat-tabs button{max-width:210px;padding:7px 12px}}
+
+.kat-c .kat-im{cursor:pointer}
+.kat-pr small{font-size:11px;color:var(--muted,#6B7280);width:100%}
+.kg-hd{display:flex;gap:14px;align-items:flex-start;margin-bottom:14px}
+.kg-hd>.kat-im{flex:0 0 140px;width:140px;border-radius:14px;cursor:zoom-in}
+.kg-hd h2{margin:6px 0 2px}
+.kat-d.st{position:static;display:inline-block;margin-bottom:4px}
+.kg-col{border:1px solid var(--line,#E3E7EE);border-radius:14px;padding:10px 12px;margin-bottom:10px}
+.kg-ch{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.kg-ch b{font-size:14px}
+.kg-t td,.kg-t th{padding:6px 8px}.kg-t .r{text-align:right}
+.kg-d{color:#C2410C;font-weight:800}
+@media (max-width:560px){.kg-hd>.kat-im{flex-basis:104px;width:104px}}
+.kg-t td.r,.kg-t th.r{white-space:nowrap}@media (max-width:560px){.kg-t td,.kg-t th{padding:6px 5px;font-size:12.5px}}
