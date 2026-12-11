@@ -349,7 +349,7 @@ function chk(j) { if (j && j.error) throw Object.assign(new Error(j.message || j
 function api(a, extra) {
   var u = new URL(CFG.API); u.searchParams.set('a', a); if (App.token) u.searchParams.set('t', App.token);
   Object.keys(extra || {}).forEach(function (k) { u.searchParams.set(k, extra[k]); });
-  return fetchT(u.toString(), { redirect: 'follow' }, 45000).then(readJson).then(chk);
+  return fetchT(u.toString(), { redirect: 'follow' }, a === 'boot' ? 110000 : 45000).then(readJson).then(chk);
 }
 if (window.Shot) Shot.who = function () { return App.admin ? 'Admin · ' + (App.site.name || '') : App.ho ? 'HO · ' + (App.site.name || App.site.code || '') : (App.site.code || '') + ' · ' + (App.site.name || ''); };
 if (window.AR) AR.setup({ api: api, post: post, toast: toast, data: function () { return App.data; }, setData: function (a) { App.data.arsip = a; } });
@@ -456,7 +456,8 @@ function doLogout() {
 /* ----------------------------------------------------------- boot --- */
 function boot() {
   $('#view').innerHTML = '<div class="loading"><span class="spin"></span>Memuat promo…</div>';
-  api('boot').then(function (r) {
+  var slow = setTimeout(function () { var l = $('#view .loading'); if (l) l.innerHTML = '<span class="spin"></span>Server sedang menyiapkan data terbaru, tunggu sebentar (bisa ±1 menit)…'; }, 8000);
+  api('boot').then(function (r) { clearTimeout(slow);
     App.site = r.site; App.admin = !!r.admin; App.ho = !!r.ho; App.data = normData(r.data); App.online = r.online || []; App.today = r.serverDate || todayISO(); App.rev = r.rev || ''; App.loadedAt = Date.now();
     if (!App.month || r.data.months.indexOf(App.month) < 0) App.month = pickMonth(r.data.months);
     readHash(); render(); startPing();
