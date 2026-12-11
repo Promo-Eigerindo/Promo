@@ -178,7 +178,7 @@ function readJson(r) {
 function api(a, extra) {
   var u = new URL(CFG.API); u.searchParams.set('a', a); if (A.token) u.searchParams.set('t', A.token);
   Object.keys(extra || {}).forEach(function (k) { u.searchParams.set(k, extra[k]); });
-  return fetchT(u.toString(), { redirect: 'follow' }, 45000).then(readJson)
+  return fetchT(u.toString(), { redirect: 'follow' }, a === 'boot' ? 110000 : 45000).then(readJson)
     .then(function (j) { if (j && j.error) throw Object.assign(new Error(j.message || j.error), { code: j.error }); return j; });
 }
 function post(body) {
