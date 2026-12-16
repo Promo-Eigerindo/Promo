@@ -454,15 +454,30 @@ function doLogout() {
 }
 
 /* ----------------------------------------------------------- boot --- */
+/* Data terakhir disimpan di HP/PC (localStorage), jadi halaman langsung tampil tanpa menunggu server;
+   data terbaru diambil di belakang layar lalu tampilan diperbarui diam-diam. */
+function snapSave(r) { try { localStorage.setItem('promo_snap', JSON.stringify({ tok: App.token, r: r, at: Date.now() })); } catch (e) { try { localStorage.removeItem('promo_snap'); } catch (e2) {} } }
+function snapLoad() { try { var o = JSON.parse(localStorage.getItem('promo_snap') || 'null'); return o && o.tok === App.token && o.r && o.r.data && Date.now() - o.at < 14 * 864e5 ? o.r : null; } catch (e) { return null; } }
+function applyBoot(r, fromSnap) {
+  App.site = r.site; App.admin = !!r.admin; App.ho = !!r.ho; App.data = normData(r.data); App.online = r.online || App.online || [];
+  App.today = fromSnap ? todayISO() : (r.serverDate || todayISO()); App.rev = r.rev || ''; App.loadedAt = fromSnap ? 0 : Date.now();
+  if (!App.month || r.data.months.indexOf(App.month) < 0) App.month = pickMonth(r.data.months);
+}
 function boot() {
-  $('#view').innerHTML = '<div class="loading"><span class="spin"></span>Memuat promo…</div>';
-  var slow = setTimeout(function () { var l = $('#view .loading'); if (l) l.innerHTML = '<span class="spin"></span>Server sedang menyiapkan data terbaru, tunggu sebentar (bisa ±1 menit)…'; }, 8000);
+  var snap = snapLoad(), shown = false;
+  if (snap) { try { applyBoot(snap, true); readHash(); render(); startPing(); shown = true; } catch (e) { shown = false; } }
+  if (!shown) $('#view').innerHTML = '<div class="loading"><span class="spin"></span>Memuat promo…</div>';
+  var slow = shown ? 0 : setTimeout(function () { var l = $('#view .loading'); if (l) l.innerHTML = '<span class="spin"></span>Server sedang menyiapkan data terbaru, tunggu sebentar…'; }, 8000);
   api('boot').then(function (r) { clearTimeout(slow);
-    App.site = r.site; App.admin = !!r.admin; App.ho = !!r.ho; App.data = normData(r.data); App.online = r.online || []; App.today = r.serverDate || todayISO(); App.rev = r.rev || ''; App.loadedAt = Date.now();
-    if (!App.month || r.data.months.indexOf(App.month) < 0) App.month = pickMonth(r.data.months);
-    readHash(); render(); startPing();
+    snapSave(r);
+    if (shown) {   // sudah tampil dari data tersimpan: perbarui tanpa mengganggu yang sedang dibuka
+      applyBoot(r, false); App.needRender = true; applyRefresh();
+      return;
+    }
+    applyBoot(r, false); readHash(); render(); startPing();
   }).catch(function (e) {
-    if (e.code === 'auth') { App.token = ''; LS.set('promo_tok', ''); showGate('Sesi berakhir, masukkan No Site lagi.'); return; }
+    if (e.code === 'auth') { App.token = ''; LS.set('promo_tok', ''); try { localStorage.removeItem('promo_snap'); } catch (x) {} showGate('Sesi berakhir, masukkan No Site lagi.'); return; }
+    if (shown) return;   // tetap pakai data tersimpan; dicoba lagi otomatis saat ping/refresh
     $('#view').innerHTML = '<div class="sheet"><div class="empty">Data belum bisa dimuat.<br><b>' + esc(e.message) + '</b><br><button class="btn" style="margin-top:12px" onclick="boot()">Coba lagi</button></div></div>';
   });
 }
@@ -1227,6 +1242,7 @@ function refreshData(beritahu) {
   if (refreshing || !App.token) return;
   refreshing = true;
   api('boot').then(function (r) {
+    snapSave(r);
     var oldD = App.data, d = normData(r.data), msg = beritahu ? diffTxt(oldD, d) : '';
     App.data = d; App.online = r.online || App.online; App.today = r.serverDate || App.today; App.rev = r.rev || App.rev; App.loadedAt = Date.now();
     App.admin = !!r.admin; App.ho = !!r.ho; App.site = r.site || App.site;
