@@ -402,7 +402,7 @@
     var regSc = function (p, rn) { var g = p.T.regs.filter(function (x) { return x.name === rn; })[0]; return g ? g.sc : null; };
     var brSc = function (p, k) { return p.idx.br[k] ? p.idx.br[k].sc : null; };
     var h = '<div class="mp-mon">' + pickHtml()
-      + '<div class="mp-bar mp-bar2"><span class="mp-cmp">Membandingkan <b>' + P.length + ' promo</b></span><button class="btn sm mp-shotb" data-mpshot>' + svg('camera') + 'Screenshot progress</button><button class="btn sm ghost" data-mpref title="Muat ulang">' + svg('refresh') + '</button></div>'
+      + '<div class="mp-bar mp-bar2"><span class="mp-cmp">Membandingkan <b>' + P.length + ' promo</b></span><button class="btn sm mp-shotb" data-mpshot>' + svg('camera') + 'Screenshot progress</button>' + (!isSite ? '<button class="btn sm" data-mpexp>' + svg('download') + 'Export Excel</button>' : '') + '<button class="btn sm ghost" data-mpref title="Muat ulang">' + svg('refresh') + '</button></div>'
       + '<div class="mp-kpi mp-kpi2" style="--n:' + Math.min(P.length, 4) + '">' + P.map(function (p) { var v = ratio(p.T.nat.all); return '<div class="k t-' + tone(v) + '"><small><i class="tg-i">' + p.tag + '</i>' + esc(p.c.name) + '</small><b>' + pct(v) + '</b><em>' + p.T.nat.lapor + '/' + p.T.nat.n + ' toko lapor' + (p.c.deadline ? ' · batas ' + esc(fmtD(p.c.deadline)) : '') + '</em></div>'; }).join('') + '</div>'
       + '<div class="mp-fl"><div class="seg">' + [['all', 'Semua'], ['belum', 'Belum lapor'], ['kurang', 'Belum 100%']].map(function (x) { return '<button data-mpf="' + x[0] + '" class="' + (f === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>'
       + '<input class="inp" type="search" data-mpq placeholder="Cari No Site / nama toko" value="' + esc(MON_ST.q) + '"></div>'
@@ -471,7 +471,7 @@
     if (t.dataset.mpbr) { var k = t.dataset.mpbr, cur = t.classList.contains('open'); MON_ST.open[k] = !cur; repaintMon(); return; }
     if (t.dataset.mpf) { MON_ST.f = t.dataset.mpf; MON_ST.open = {}; repaintMon(); return; }
     if (t.dataset.mpref != null) { repaintMon(true); return; }
-    if (t.dataset.mpexp != null) { var R = REKAP[MON_ST.cid]; if (R) exportX(R).catch(function (er) { C.toast(er.message || 'Gagal membuat Excel.', 6000); }); }
+    if (t.dataset.mpexp != null) { expDlg(); }
   });
   document.addEventListener('click', function (e) {
     var t = e.target.closest && e.target.closest('[data-mpchip],[data-mpall]'); if (!t) return;
@@ -573,6 +573,116 @@
     T.regs.forEach(function (G) { G.branches.forEach(function (B) { B.stores.forEach(function (s) { IT.forEach(function (it) { var r = s.map[it.k]; if (r && r.status === 'no') { var w = a.addRow([G.name, B.name, s.code, s.name, it.label, r.reason, r.note]); w.font = { size: 9 }; w.eachCell({ includeEmpty: true }, function (x) { x.border = B4; x.alignment = { wrapText: true, vertical: 'top' }; }); } }); }); }); });
     setup(a, '3:3');
     var buf = await wb.xlsx.writeBuffer(), fn = 'Monitoring_Materi_' + c.name.replace(/[^\w]+/g, '_').slice(0, 40) + '_' + today() + '.xlsx';
+    var bl = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), ln = document.createElement('a');
+    ln.href = URL.createObjectURL(bl); ln.download = fn; document.body.appendChild(ln); ln.click(); setTimeout(function () { URL.revokeObjectURL(ln.href); ln.remove(); }, 1500);
+    C.toast('Tersimpan: ' + fn, 5000);
+  }
+
+  /* ------------------------------------------------ export Excel beberapa promo: 1 sheet "Ringkasan" + 1 sheet per promo */
+  var XP = { sel: null };
+  function expDlg() {
+    if (!XP.sel) { XP.sel = {}; var cs = MON_ST.multi ? selList() : [MON_ST.cid]; cs.forEach(function (id) { XP.sel[id] = true; }); }
+    var L = campOrder(), n = L.filter(function (c) { return XP.sel[c.id]; }).length;
+    var byM = {}; L.forEach(function (c) { var m = c.month || ''; (byM[m] = byM[m] || []).push(c); });
+    var h = '<div class="mp-ovb mp-sd" role="dialog" aria-label="Export Excel"><div class="mp-ovh"><span>' + svg('download') + ' Export Excel pemasangan materi</span><button aria-label="Tutup" data-mpx>' + svg('x') + '</button></div><div class="mp-sdb">'
+      + '<p class="small muted" style="margin:0 0 10px">Pilih materi promo yang mau di-export. Hasilnya 1 file Excel: sheet <b>Ringkasan</b> (perbandingan % per regional & branch) lalu <b>1 sheet per promo</b> berisi detail toko, status tiap materi, alasan, dan link foto.</p>'
+      + '<div class="xp-act"><button class="btn sm" data-xpall="aktif">Pilih yang aktif</button><button class="btn sm" data-xpall="semua">Pilih semua</button><button class="btn sm ghost" data-xpall="0">Kosongkan</button></div>'
+      + Object.keys(byM).sort().reverse().map(function (m) {
+          return '<div class="xp-m">' + esc(m ? fmtM(m) : 'Tanpa bulan') + '</div>' + byM[m].map(function (c) {
+            return '<label class="xp-c' + (XP.sel[c.id] ? ' on' : '') + '"><input type="checkbox" data-xpc="' + esc(c.id) + '"' + (XP.sel[c.id] ? ' checked' : '') + '><span><b>' + esc(c.name) + '</b><small>' + (c.aktif ? 'aktif' : 'selesai') + ' · ' + (c.items || []).length + ' materi' + (c.deadline ? ' · batas ' + esc(fmtD(c.deadline)) : '') + '</small></span></label>';
+          }).join('');
+        }).join('')
+      + '</div><div class="xp-ft"><button class="btn orange block" data-xpgo' + (n ? '' : ' disabled') + '>' + svg('download') + ' Export ' + (n ? n + ' promo' : '') + ' ke Excel</button></div></div>';
+    var ov = document.querySelector('.mp-ov[data-mpxp]');
+    if (!ov) { ov = document.createElement('div'); ov.className = 'mp-ov'; ov.setAttribute('data-mpxp', 1); document.body.appendChild(ov); ov.addEventListener('click', function (e) { if (e.target === ov || e.target.closest('[data-mpx]')) ov.remove(); }); }
+    var sc = ov.querySelector('.mp-sdb'), top = sc ? sc.scrollTop : 0;
+    ov.innerHTML = h; var sc2 = ov.querySelector('.mp-sdb'); if (sc2) sc2.scrollTop = top;
+  }
+  document.addEventListener('change', function (e) { var t = e.target; if (t.dataset && t.dataset.xpc) { XP.sel[t.dataset.xpc] = t.checked; expDlg(); } });
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('[data-xpall],[data-xpgo]'); if (!t) return;
+    if (t.dataset.xpall != null) { XP.sel = {}; if (t.dataset.xpall === 'aktif') active().forEach(function (c) { XP.sel[c.id] = true; }); else if (t.dataset.xpall === 'semua') camps().forEach(function (c) { XP.sel[c.id] = true; }); expDlg(); return; }
+    var ids = campOrder().filter(function (c) { return XP.sel[c.id]; }).map(function (c) { return c.id; }); if (!ids.length) return;
+    t.disabled = true; t.innerHTML = '<span class="spin"></span> Mengambil data ' + ids.length + ' promo…';
+    Promise.all(ids.map(function (id) { return loadRekap(id, true); }))
+      .then(function (Rs) { return exportMulti(Rs); })
+      .then(function () { var ov = document.querySelector('.mp-ov[data-mpxp]'); if (ov) ov.remove(); })
+      .catch(function (er) { C.toast(er.message || 'Gagal membuat Excel.', 6000); t.disabled = false; expDlg(); });
+  });
+  function sheetName(nm, used) {
+    var b = String(nm || 'Promo').replace(/[\[\]:*?\/\\]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 28) || 'Promo', k = b, i = 2;
+    while (used[k.toLowerCase()]) k = b.slice(0, 25) + ' (' + (i++) + ')';
+    used[k.toLowerCase()] = 1; return k;
+  }
+  async function exportMulti(Rs) {
+    C.toast('Menyiapkan Excel…', 8000);
+    if (!(await needExcelJS())) throw new Error('Pembuat Excel gagal dimuat. Cek koneksi internet.');
+    var wb = new window.ExcelJS.Workbook(), NAVY = 'FF073763', used = { ringkasan: 1 }, dt = new Date().toLocaleString('id-ID');
+    var LINE = { style: 'thin', color: { argb: 'FFB8C2D0' } }, B4 = { top: LINE, left: LINE, bottom: LINE, right: LINE };
+    var FILL = { g: 'FFD9F2E3', a: 'FFFFF1CC', r: 'FFFCDADA', n: 'FFF1F5F9' };
+    var hdr = function (row) { row.eachCell(function (x) { x.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 9.5 }; x.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: NAVY } }; x.border = B4; x.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; }); };
+    var pc = function (x, v) { x.value = v == null ? null : v; x.numFmt = '0%'; x.alignment = { horizontal: 'center', vertical: 'middle' }; x.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: FILL[tone(v)] } }; };
+    var setup = function (ws, rows, title) { ws.pageSetup = { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.3, right: 0.3, top: 0.45, bottom: 0.5, header: 0.2, footer: 0.25 }, printTitlesRow: rows }; ws.headerFooter = { oddFooter: '&L&8 ' + String(title).replace(/&/g, '&&') + '&R&8 Hal &P / &N' }; };
+    var P = Rs.map(function (R) { return { R: R, c: R.camp, T: build(R) }; });
+    /* Ringkasan */
+    var ws = wb.addWorksheet('Ringkasan', { views: [{ state: 'frozen', ySplit: 6, xSplit: 2, showGridLines: false }] });
+    ws.columns = [{ width: 16 }, { width: 20 }].concat([].concat.apply([], P.map(function () { return [{ width: 11 }, { width: 11 }]; })));
+    ws.addRow(['MONITORING PEMASANGAN MATERI PROMO · RINGKASAN ' + P.length + ' PROMO']).font = { bold: true, size: 14, color: { argb: NAVY } };
+    ws.addRow(['ACH = % materi terpasang (tidak pasang dengan alasan tetap dihitung). LAPOR = % toko yang sudah lapor.   ·   Data per ' + dt]).font = { size: 9, italic: true, color: { argb: 'FF64748B' } };
+    ws.addRow([]); ws.addRow([]);
+    var h1 = ws.addRow(['', ''].concat([].concat.apply([], P.map(function (p) { return [p.c.name, '']; })))); hdr(h1); h1.height = 32;
+    P.forEach(function (p, i) { ws.mergeCells(5, 3 + i * 2, 5, 4 + i * 2); });
+    hdr(ws.addRow(['REGIONAL', 'BRANCH'].concat([].concat.apply([], P.map(function () { return ['ACH', 'LAPOR']; })))));
+    var regs = [], brs = {};
+    P.forEach(function (p) { p.T.regs.forEach(function (G) { if (regs.indexOf(G.name) < 0) regs.push(G.name); G.branches.forEach(function (B) { var a = brs[G.name] = brs[G.name] || []; if (a.indexOf(B.name) < 0) a.push(B.name); }); }); });
+    var srt = function (a, b) { var ra = /^REG/i.test(a) ? 0 : 1, rb = /^REG/i.test(b) ? 0 : 1; return ra - rb || a.localeCompare(b, 'id', { numeric: true }); };
+    regs.sort(srt);
+    var line = function (a, b, get, lvl) {
+      var r = ws.addRow([a, b]);
+      P.forEach(function (p, i) { var sc = get(p); pc(r.getCell(3 + i * 2), sc && sc.all[1] ? ratio(sc.all) : null); pc(r.getCell(4 + i * 2), sc && sc.n ? sc.lapor / sc.n : null); });
+      r.eachCell({ includeEmpty: true }, function (x, n) { x.border = B4; if (n <= 2 && lvl < 2) x.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: lvl === 0 ? 'FFDCE4EF' : 'FFEEF2F8' } }; x.font = { bold: lvl < 2, size: lvl === 0 ? 10.5 : 9.5 }; });
+    };
+    line('NASIONAL', '', function (p) { return p.T.nat; }, 0);
+    regs.forEach(function (rn) {
+      var gOf = function (p) { return p.T.regs.filter(function (x) { return x.name === rn; })[0]; };
+      line(rn, '', function (p) { var g = gOf(p); return g && g.sc; }, 1);
+      (brs[rn] || []).sort(srt).forEach(function (bn) { line('', bn, function (p) { var g = gOf(p), b = g && g.branches.filter(function (x) { return x.name === bn; })[0]; return b && b.sc; }, 2); });
+    });
+    setup(ws, '5:6', 'Ringkasan');
+    /* 1 sheet per promo */
+    P.forEach(function (p) {
+      var c = p.c, T = p.T, IT = c.items || [], GR = T.groups, NG = GR.length, nIt = IT.length, P0 = 5 + nIt, F0 = P0 + NG + 1;
+      var d = wb.addWorksheet(sheetName(c.name, used), { views: [{ state: 'frozen', ySplit: 6, xSplit: 4, showGridLines: false }] });
+      d.columns = [{ width: 9 }, { width: 14 }, { width: 8 }, { width: 30 }].concat(IT.map(function () { return { width: 17 }; })).concat(GR.map(function () { return { width: 8 }; })).concat([{ width: 8 }]).concat(IT.map(function () { return { width: 11 }; }));
+      d.addRow([c.name + ' · ' + fmtM(c.month) + (c.deadline ? ' · batas lapor ' + fmtD(c.deadline) : '')]).font = { bold: true, size: 13, color: { argb: NAVY } };
+      d.addRow(['Nasional ACH ' + pct(ratio(T.nat.all)) + ' · ' + T.nat.lapor + '/' + T.nat.n + ' toko lapor · ' + T.nat.full + ' toko 100%.   Hijau = terpasang · kuning = tidak pasang dengan alasan · merah = belum lapor.   ·   ' + dt]).font = { size: 9, italic: true, color: { argb: 'FF64748B' } };
+      d.addRow([]);
+      hdr(d.addRow(['', '', '', ''].concat(IT.map(function (x) { return String(x.grp).toUpperCase(); })).concat(GR.map(function () { return '%'; })).concat(['%']).concat(IT.map(function () { return 'BUKTI'; }))));
+      var r2 = d.addRow(['REG', 'BRANCH', 'SITE', 'NAMA TOKO'].concat(IT.map(function (x) { return x.label.toUpperCase() + (x.scope ? ' (khusus ' + x.scope + ')' : ''); })).concat(GR.map(function (g) { return g.toUpperCase(); })).concat(['ACH']).concat(IT.map(function (x) { return x.label; }))); hdr(r2); r2.height = 32;
+      d.addRow([]);
+      T.regs.forEach(function (G) {
+        G.branches.forEach(function (B) {
+          B.stores.forEach(function (st) {
+            var vals = [G.name, B.name, st.code, st.name].concat(IT.map(function (it) { if (!inScope(it, st.st)) return 'Tidak wajib'; var r = st.map[it.k]; return !r ? 'Belum lapor' : r.status === 'ok' ? 'Terpasang' + (r.at ? ' · ' + fmtT(r.at) : '') : 'Tidak pasang: ' + r.reason + (r.note ? ' (' + r.note + ')' : ''); }));
+            var row = d.addRow(vals.concat(GR.map(function () { return null; })).concat([null]).concat(IT.map(function () { return ''; })));
+            row.font = { size: 9 };
+            row.eachCell({ includeEmpty: true }, function (x, n) { x.border = B4; x.alignment = { vertical: 'middle', wrapText: n > 4 && n <= 4 + nIt, horizontal: n === 3 || (n > 4 && n <= 4 + nIt) ? 'center' : 'left' }; });
+            IT.forEach(function (it, j) {
+              var r = st.map[it.k], x = row.getCell(5 + j);
+              if (!inScope(it, st.st)) { x.font = { size: 8.5, color: { argb: 'FF94A3B8' } }; return; }
+              x.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: !r ? FILL.r : r.status === 'ok' ? FILL.g : FILL.a } };
+              var lk = row.getCell(F0 + j);
+              if (r && r.status === 'ok' && r.file) { lk.value = { text: 'Lihat foto', hyperlink: 'https://drive.google.com/file/d/' + r.file + '/view' }; lk.font = { size: 9, color: { argb: 'FF1155CC' }, underline: true }; }
+              else if (r && r.status === 'ok' && r.link) { lk.value = { text: 'Buka posting', hyperlink: r.link }; lk.font = { size: 9, color: { argb: 'FF1155CC' }, underline: true }; }
+            });
+            GR.forEach(function (g, i) { pc(row.getCell(P0 + i), st.sc.g[g][1] ? ratio(st.sc.g[g]) : null); }); pc(row.getCell(P0 + NG), ratio(st.sc.all));
+          });
+        });
+      });
+      d.autoFilter = { from: { row: 5, column: 1 }, to: { row: 5, column: F0 + nIt - 1 } };
+      setup(d, '4:5', c.name);
+    });
+    var buf = await wb.xlsx.writeBuffer(), fn = 'Monitoring_Materi_' + (P.length === 1 ? P[0].c.name.replace(/[^\w]+/g, '_').slice(0, 40) : P.length + '_promo') + '_' + today() + '.xlsx';
     var bl = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), ln = document.createElement('a');
     ln.href = URL.createObjectURL(bl); ln.download = fn; document.body.appendChild(ln); ln.click(); setTimeout(function () { URL.revokeObjectURL(ln.href); ln.remove(); }, 1500);
     C.toast('Tersimpan: ' + fn, 5000);
@@ -1095,6 +1205,6 @@
     slugOf: slugOf, autoSlug: autoSlug,
     reset: function () { MINE = {}; MINE_AT = {}; REKAP = {}; NT.at = 0; NT.sig = ''; },
     bell: function () { loadBell(true); },
-    compress: compress, build: build, storeScore: storeScore, exportX: exportX
+    compress: compress, build: build, storeScore: storeScore, exportX: exportX, exportMulti: exportMulti, expDlg: expDlg
   };
 })();
