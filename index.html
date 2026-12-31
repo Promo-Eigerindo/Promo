@@ -371,11 +371,11 @@ function setMode(m) {
   var i = $('#siteIn'), pw = $('#pwIn'); App._mode = m; App._admMode = m === 'admin'; App._hoSent = '';
   var T = { toko: ['No Site', '2278', 'numeric', 'Ketik No Site toko kamu untuk membuka promo yang berlaku.', 'Masuk'],
             admin: ['ID admin', 'ID admin, mis. 220450-Nama', 'text', 'Masuk sebagai admin promo.', 'Masuk'],
-            ho: ['Email kantor', 'nama@eigerindo.co.id', 'email', 'Untuk tim Head Office & Head of Branch. Cukup ketik email kantor @eigerindo.co.id.', 'Masuk'] }[m];
+            ho: ['Email kantor', 'nama@eigerindo.co.id', 'email', 'Untuk tim Head Office & Head of Branch. Masuk dengan email kantor @eigerindo.co.id dan password.', 'Masuk'] }[m];
   i.classList.toggle('txt', m !== 'toko'); pw.classList.remove('otp');
   $('#siteLbl').textContent = T[0]; i.placeholder = T[1]; i.setAttribute('inputmode', T[2]); i.type = m === 'ho' ? 'email' : 'text';
   $('#gateLead').textContent = T[3]; $('#gateGo').textContent = T[4];
-  $('#pwWrap').hidden = m !== 'admin'; $('#pwLbl').textContent = 'Password admin'; pw.type = 'password'; pw.removeAttribute('inputmode'); pw.removeAttribute('maxlength'); pw.value = '';
+  $('#pwWrap').hidden = (m !== 'admin' && m !== 'ho'); $('#pwLbl').textContent = m === 'ho' ? 'Password' : 'Password admin'; pw.type = 'password'; pw.removeAttribute('inputmode'); pw.removeAttribute('maxlength'); pw.value = '';
   $('#gModes').hidden = true; $('#gNote').hidden = m !== 'toko'; $('#gBack').hidden = true; $('#hoResend').hidden = true;
   $('#gForm h1').textContent = m === 'ho' ? 'Masuk Head Office / Head of Branch' : m === 'admin' ? 'Masuk admin' : 'Masuk toko';
   $('#gateErr').textContent = ''; i.value = ''; i.focus();
@@ -386,17 +386,19 @@ function pickRole(r) {
   if (r) { LS.set('promo_role', r); setMode(r); } else $('#gateErr').textContent = '';
 }
 function hoDirect() {
-  var email = ($('#siteIn').value || '').trim(), b = $('#gateGo');
+  var email = ($('#siteIn').value || '').trim(), pw = ($('#pwIn').value || ''), b = $('#gateGo');
   if (!email) { $('#gateErr').textContent = 'Isi email kantor dulu.'; return; }
   if (!/@eigerindo\.co\.id$/i.test(email)) { $('#gateErr').textContent = 'Gunakan email kantor @eigerindo.co.id.'; return; }
+  if (!pw) { $('#gateErr').textContent = 'Isi password dulu.'; $('#pwIn').focus(); return; }
   b.disabled = true; b.textContent = 'Memeriksa…'; $('#gateErr').textContent = '';
-  post({ a: 'hoLogin', email: email, ua: navigator.userAgent.slice(0, 100) }).then(function (r) {
+  post({ a: 'hoLogin', email: email, pw: pw, ua: navigator.userAgent.slice(0, 100) }).then(function (r) {
     b.disabled = false; b.textContent = 'Masuk';
     App.token = r.token; App.site = r.site; App.admin = false; App.ho = true; LS.set('promo_tok', r.token);
     hideGate(); boot();
   }).catch(function (e) {
     b.disabled = false; b.textContent = 'Masuk';
-    if (e.code === 'needcode' || e.code === 'expired') { hoSend(); return; }   // server meminta kode email
+    if (e.code === 'needpw') { $('#pwWrap').hidden = false; $('#pwIn').focus(); }
+    else if (e.code === 'needcode' || e.code === 'expired') { hoSend(); return; }   // server meminta kode email (jika HO_OTP diaktifkan)
     $('#gateErr').textContent = e.message || 'Gagal masuk.';
   });
 }
@@ -558,7 +560,15 @@ function liveSites() { return (App.online || []).filter(function (o) { return o.
 var NAV = [['home', 'Beranda', 'home'], ['kalender', 'Kalender', 'cal'], ['jalan', 'Hari ini', 'zap'], ['info', 'Info', 'info'], ['materi', 'Materi promo', 'folder']];
 var SNAV = [['home', 'Beranda', 'home'], ['jalan', 'Promo hari ini', 'zap'], ['kalender', 'Kalender', 'cal'], ['semua', 'Semua promo', 'list'],
             ['memo', 'Arsip memo', 'memo'], ['materi', 'Materi promo', 'folder'], ['monitor', 'Monitoring materi', 'chart'], ['info', 'Info tambahan', 'info'], ['artikel', 'Check artikel promo', 'sheet'], ['cek', 'Cek stok promo', 'search']];
+/* --- Akses menu per peran. Toko (user) hanya melihat view di daftarnya; admin melihat semua.
+   Untuk mengaktifkan lagi menu untuk toko/HO nanti, cukup tambahkan nama view-nya di sini. --- */
+var ROLE_VIEWS = { site: ['materi', 'monitor'], ho: ['materi', 'monitor'], admin: null };
+function myRole() { return App.admin ? 'admin' : App.ho ? 'ho' : 'site'; }
+function allowView(v) { var a = ROLE_VIEWS[myRole()]; return !a || a.indexOf(v) >= 0; }
+function navFor(list) { return list.filter(function (n) { return allowView(n[0]); }); }
+function homeView() { var a = ROLE_VIEWS[myRole()]; return !a ? 'home' : (a.indexOf('materi') >= 0 ? 'materi' : (a[0] || 'materi')); }
 function go(v, extra) {
+  if (!allowView(v)) v = homeView();
   App.view = v; if (extra) Object.assign(App, extra); pingSoon();
   var h = '#' + viewHash(); if (location.hash !== h && !(v === 'monitor' && /^#monitor\//.test(location.hash))) history.pushState(null, '', h);
   render(); window.scrollTo(0, 0);
@@ -616,12 +626,13 @@ window.addEventListener('popstate', function () { var o = $('#ov'); if (o) { o.r
 
 function renderChrome() {
   var memoN = window.AR ? AR.newCount() : 0, live = liveSites().length, infoN = infoCount();
-  $('#bnav').innerHTML = NAV.map(function (n) {
+  var fullNav = SNAV.concat(App.ho || App.admin ? [['toko', 'Kelola toko', 'store']] : []);
+  $('#bnav').innerHTML = (App.admin ? NAV : navFor(fullNav)).map(function (n) {
     if (n[0] === 'jalan') return '<button class="fab' + (App.view === 'jalan' ? ' on' : '') + '" data-go="jalan"><span class="d">' + svg('zap') + '</span><span>' + n[1] + '</span></button>';
     var b = n[0] === 'info' && infoN ? '<span class="bd">' + infoN + '</span>' : '';
     return '<button data-go="' + n[0] + '" class="' + (App.view === n[0] ? 'on' : '') + '">' + svg(n[2]) + '<span>' + n[1] + '</span>' + b + '</button>';
   }).join('');
-  $('#snav').innerHTML = SNAV.concat(App.ho || App.admin ? [['toko', 'Kelola toko', 'store']] : []).map(function (n) {
+  $('#snav').innerHTML = navFor(fullNav).map(function (n) {
     var bd = n[0] === 'memo' && memoN ? '<span class="bd">' + memoN + '</span>' : n[0] === 'akun' && live ? '<span class="bd">' + live + '</span>' : n[0] === 'info' && infoN ? '<span class="bd">' + infoN + '</span>' : '';
     return '<button data-go="' + n[0] + '" class="' + (App.view === n[0] ? 'on' : '') + '">' + svg(n[2]) + n[1] + bd + '</button>';
   }).join('');
@@ -681,6 +692,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { va
 /* ----------------------------------------------------------- render - */
 function render() {
   if (!App.data) return;
+  if (!allowView(App.view)) App.view = homeView();
   document.title = CFG.BRAND || 'Promo Eigerindo';
   renderChrome();
   var fn = { home: vHome, jalan: vJalan, kalender: vKalender, semua: vSemua, memo: vMemo, materi: vMateri, monitor: vMonitor, info: vInfo, artikel: vArtikel, cek: vCek, akun: vAkun, toko: vToko }[App.view] || vHome;
@@ -1287,7 +1299,7 @@ document.addEventListener('change', function (e) {
 });
 document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape' && !document.body.classList.contains('lb-open')) closeDrawer();
-  if (e.key === 'Enter' && e.target && e.target.id === 'siteIn') { e.preventDefault(); doLogin(); }
+  if (e.key === 'Enter' && e.target && (e.target.id === 'siteIn' || e.target.id === 'pwIn')) { e.preventDefault(); doLogin(); }
 });
 var qT;
 document.addEventListener('input', function (e) {
