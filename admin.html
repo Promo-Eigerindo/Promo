@@ -62,7 +62,7 @@ textarea.inp{min-height:80px;resize:vertical}
 .btn.warnb{color:var(--orange-2);border-color:#F3C3A8}
 .btn.warnb:hover{background:var(--orange-tint);border-color:var(--orange)}
 </style>
-<link rel="stylesheet" href="ppt.css?v=54">
+<link rel="stylesheet" href="ppt.css?v=55">
 <link rel="stylesheet" href="modern.css?v=41">
 </head>
 <body class="locked">
@@ -79,7 +79,7 @@ textarea.inp{min-height:80px;resize:vertical}
     <div class="err" id="aErr"></div>
     <button type="button" class="btn sm" id="aTest" style="margin-top:4px">Tes koneksi server</button>
     <div class="small muted" id="aTestOut" style="margin-top:8px;line-height:1.5"></div>
-    <div class="small muted" style="margin-top:10px">Versi halaman: 52</div>
+    <div class="small muted" style="margin-top:10px">Versi halaman: 53</div>
   </form>
   <p class="gcredit">Website ini dikelola oleh <b>Fany Dzikri Hakim</b></p>
 </div>
@@ -110,7 +110,7 @@ textarea.inp{min-height:80px;resize:vertical}
 <script src="icons.js?v=50"></script>
 <script src="parse.js?v=33"></script>
 <script src="slide.js?v=19"></script>
-<script src="matpom.js?v=54"></script>
+<script src="matpom.js?v=55"></script>
 <script src="talk.js?v=50"></script>
 <script src="memo.js?v=43"></script>
 <script src="shot.js?v=49"></script>
@@ -628,7 +628,7 @@ function mpForm() {
   var E = A.mpEdit, now = new Date(), m0 = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2);
   var items = E.items && E.items.length ? E.items : MP_TPL.map(function (t) { return { label: t[0], grp: t[1], bukti: t[2] }; });
   return '<div class="card mp-form"><h2>' + (E.id ? 'Ubah monitoring' : 'Buat monitoring baru') + '</h2>'
-    + '<p class="lead">Satu monitoring = satu promo yang materinya wajib dipasang toko. Toko melapor dari menu <b>Materi promo</b>: foto saat terpasang, atau pilih alasan bila tidak.</p>'
+    + '<p class="lead">Satu monitoring = satu promo yang materinya wajib dipasang toko. Toko melapor dari menu <b>Materi promo</b>: foto saat terpasang, atau pilih alasan bila tidak. Mulai promo Januari 2027, toko juga wajib mengisi <b>jumlah pemasangan</b> (titik / posting).</p>'
     + '<div class="grid2"><label class="fl">Nama promo / materi<input class="inp" id="mpName" maxlength="100" placeholder="mis. Promo All Item 10%" value="' + esc(E.name || '') + '"></label>'
     + '<label class="fl">Bulan<input class="inp" type="month" id="mpMonth" value="' + esc(E.month || m0) + '"></label>'
     + '<label class="fl">Mulai pasang<input class="inp" type="date" id="mpStart" value="' + esc(E.start || '') + '"></label>'
