@@ -62,7 +62,7 @@ textarea.inp{min-height:80px;resize:vertical}
 .btn.warnb{color:var(--orange-2);border-color:#F3C3A8}
 .btn.warnb:hover{background:var(--orange-tint);border-color:var(--orange)}
 </style>
-<link rel="stylesheet" href="ppt.css?v=55">
+<link rel="stylesheet" href="ppt.css?v=56">
 <link rel="stylesheet" href="modern.css?v=41">
 </head>
 <body class="locked">
@@ -79,7 +79,7 @@ textarea.inp{min-height:80px;resize:vertical}
     <div class="err" id="aErr"></div>
     <button type="button" class="btn sm" id="aTest" style="margin-top:4px">Tes koneksi server</button>
     <div class="small muted" id="aTestOut" style="margin-top:8px;line-height:1.5"></div>
-    <div class="small muted" style="margin-top:10px">Versi halaman: 53</div>
+    <div class="small muted" style="margin-top:10px">Versi halaman: 55</div>
   </form>
   <p class="gcredit">Website ini dikelola oleh <b>Fany Dzikri Hakim</b></p>
 </div>
@@ -110,7 +110,7 @@ textarea.inp{min-height:80px;resize:vertical}
 <script src="icons.js?v=50"></script>
 <script src="parse.js?v=33"></script>
 <script src="slide.js?v=19"></script>
-<script src="matpom.js?v=55"></script>
+<script src="matpom.js?v=57"></script>
 <script src="talk.js?v=50"></script>
 <script src="memo.js?v=43"></script>
 <script src="shot.js?v=49"></script>
@@ -189,7 +189,7 @@ function post(body) {
 if (window.Shot) Shot.who = function () { return 'Admin · ' + ((A.me && A.me.name) || ''); };
 if (window.AR) AR.setup({ api: api, post: post, toast: toast, data: function () { return A.data; }, setData: function (a) { if (A.data) A.data.arsip = a; } });
 if (window.MP) MP.setup({ api: api, post: post, toast: toast, role: function () { return 'admin'; }, me: function () { return { code: 'ADMIN', name: (A.me && A.me.name) || 'Admin' }; },
-  camps: function () { return (A.data && A.data.matpom) || []; }, go: function () {}, openMonitor: function (cid) { MP.openCamp(cid); goA('matpom'); } });
+  camps: function () { return (A.data && A.data.matpom) || []; }, materi: function () { return (A.data && A.data.materi) || []; }, go: function () {}, openMonitor: function (cid) { MP.openCamp(cid); goA('matpom'); } });
 if (window.SlideView) SlideView.fetch = function (ids) { return api('img', { ids: ids.join(',') }).then(function (r) { return r.imgs || {}; }); };
 /* gambar slide (data URL) → unggah ke sheet Gambar, lalu diganti id */
 function hashStr(t) { var h1 = 0x811c9dc5, h2 = 0; for (var i = 0; i < t.length; i++) { var c = t.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619) >>> 0; h2 = (h2 * 31 + c) >>> 0; } return 'g' + h1.toString(36) + h2.toString(36) + t.length.toString(36); }
@@ -634,6 +634,7 @@ function mpForm() {
     + '<label class="fl">Mulai pasang<input class="inp" type="date" id="mpStart" value="' + esc(E.start || '') + '"></label>'
     + '<label class="fl">Batas lapor<input class="inp" type="date" id="mpDead" value="' + esc(E.deadline || '') + '"></label></div>'
     + '<label class="fl">Link pendek (opsional)<span class="mp-slug"><i title="' + esc(location.href.replace(/admin\.html.*$/, '')) + '#monitor/">…/Promo/#monitor/</i><input class="inp" id="mpSlug" maxlength="40" placeholder="mis. cashback100k" value="' + esc(E.slug || '') + '"></span><small class="muted">Huruf kecil / angka / tanda -. Kosongkan = otomatis dari nama promo. Link ini membuka monitoring promo ini langsung.</small></label>'
+    + '<label class="fl">Link materi mentahan (desain / file siap cetak)<input class="inp" type="url" id="mpLinkR" maxlength="600" placeholder="https://drive.google.com/drive/folders/…" value="' + esc(E.link || '') + '"><small class="muted">Tempel link folder promo ini. Toko melihat tombol <b>Buka materi mentahan</b> di tugasnya. Kosongkan = otomatis memakai link di menu Materi promo sesuai bulan / tahun promo. Pastikan akses Drive-nya "siapa saja yang punya link".</small></label>'
     + '<label class="fl">Catatan untuk toko (opsional)<input class="inp" id="mpNote" maxlength="400" placeholder="mis. Foto harus terlihat jelas, seluruh materi masuk frame" value="' + esc(E.note || '') + '"></label>'
     + '<h4 style="margin:14px 0 2px">Materi / media yang wajib dipasang</h4>'
     + '<p class="small muted" style="margin:0 0 8px"><b>Jenis media</b> bebas diisi (Offline, Online, Media lokal, KOL, …) dan tiap jenis jadi kolom % sendiri di rekap. <b>Bukti</b>: Foto (kamera/galeri), Link posting (IG, TikTok, YouTube…), atau salah satunya. <b>Wajib untuk</b> kosongkan bila semua toko; isi regional / branch / No Site (pisahkan koma) bila hanya toko tertentu, mis. <i>REG 03, JATIM 01, 2038</i>.</p>'
@@ -660,7 +661,7 @@ function viewMatpomA() {
     + (L.length ? '<div class="olist">' + L.map(function (c, i) {
         return (i === 0 || L[i - 1].month !== c.month ? '<h4 class="mp-amh">' + fmtMonth(c.month) + ' · ' + L.filter(function (y) { return y.month === c.month; }).length + ' monitoring</h4>' : '') + '<div class="r rw"><span class="av" style="background:' + (c.aktif ? '#E3F4F0;color:#13806F' : '#F1F5F9;color:#64748B') + '">' + MON[+c.month.slice(5) - 1] + '</span>'
           + '<span><b>' + esc(c.name) + (c.aktif ? '' : ' <span class="chip">ditutup</span>') + '</b><small>' + fmtMonth(c.month) + (c.deadline ? ' · batas lapor ' + esc(c.deadline) : '') + ' · ' + c.items.length + ' materi'
-          + (c.folder ? ' · <a href="' + esc(c.folder) + '" target="_blank" rel="noopener">folder foto</a>' : '') + '</small></span>'
+          + (c.folder ? ' · <a href="' + esc(c.folder) + '" target="_blank" rel="noopener">folder foto</a>' : '') + (c.link ? ' · <a href="' + esc(c.link) + '" target="_blank" rel="noopener">materi mentahan</a>' : '') + '</small></span>'
           + '<span class="t" style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn sm" data-mpopen="' + esc(c.id) + '">Rekap</button><button class="btn sm" data-mpedit="' + esc(c.id) + '">Ubah</button>'
           + '<button class="btn sm" data-mptog="' + esc(c.id) + '">' + (c.aktif ? 'Tutup' : 'Buka lagi') + '</button><button class="btn sm danger" data-mpdel="' + esc(c.id) + '">Hapus</button></span></div>';
       }).join('') + '</div>' : '<div class="empty">Belum ada. Klik "Buat monitoring" untuk promo pertama.</div>')
@@ -669,7 +670,7 @@ function viewMatpomA() {
   return h;
 }
 function mpReadForm() {
-  return { id: A.mpEdit.id || '', name: $('#mpName').value.trim(), month: $('#mpMonth').value, start: $('#mpStart').value, deadline: $('#mpDead').value, note: $('#mpNote').value.trim(), slug: ($('#mpSlug').value || '').trim().toLowerCase(), aktif: A.mpEdit.aktif !== false,
+  return { id: A.mpEdit.id || '', name: $('#mpName').value.trim(), month: $('#mpMonth').value, start: $('#mpStart').value, deadline: $('#mpDead').value, note: $('#mpNote').value.trim(), link: $('#mpLinkR').value.trim(), slug: ($('#mpSlug').value || '').trim().toLowerCase(), aktif: A.mpEdit.aktif !== false,
     items: Array.prototype.map.call(document.querySelectorAll('#mpItems .mp-ir'), function (r) { return { k: r.dataset.k, label: r.querySelector('[data-il]').value.trim(), grp: r.querySelector('[data-ig]').value.trim() || 'Offline', bukti: r.querySelector('[data-ibk]').value, scope: r.querySelector('[data-isc]').value.trim() }; }).filter(function (x) { return x.label; }) };
 }
 document.addEventListener('click', async function (e) {
@@ -686,12 +687,14 @@ document.addEventListener('click', async function (e) {
     var c = mpReadForm();
     if (!c.name) { toast('Isi nama promo.'); $('#mpName').focus(); return; }
     if (!c.items.length) { toast('Isi minimal 1 materi.'); return; }
+    if (c.link && !/^https:\/\/\S+$/i.test(c.link)) { toast('Link materi mentahan harus diawali https://'); $('#mpLinkR').focus(); return; }
     if (c.deadline && c.start && c.deadline < c.start) { toast('Batas lapor lebih awal dari tanggal mulai.'); return; }
     req = { a: 'mpSave', camp: c };
   } else if (d.mptog) { var c2 = find(d.mptog); c2 = Object.assign({}, c2, { aktif: !c2.aktif }); req = { a: 'mpSave', camp: c2 }; }
   else if (d.mpdel) { var c3 = find(d.mpdel); if (!confirm('Hapus monitoring "' + c3.name + '" beserta semua laporan toko?\nFoto di Google Drive tidak ikut terhapus.')) return; req = { a: 'mpDel', id: d.mpdel }; }
   t.disabled = true;
-  try { var r = await post(req); A.data.matpom = r.matpom || []; A.mpEdit = null; MP.reset(); render(); toast(req.a === 'mpDel' ? 'Monitoring dihapus.' : 'Tersimpan. Toko langsung melihatnya di menu Materi promo.'); }
+  try { var r = await post(req); A.data.matpom = r.matpom || []; A.mpEdit = null; MP.reset(); render(); var lost = req.camp && req.camp.link && !(r.matpom || []).some(function (x) { return x.link === req.camp.link; });
+    toast(lost ? 'Tersimpan, tapi link materi mentahan belum ikut. Deploy Code.gs v31 dulu, lalu simpan ulang.' : req.a === 'mpDel' ? 'Monitoring dihapus.' : 'Tersimpan. Toko langsung melihatnya di menu Materi promo.', lost ? 8000 : undefined); }
   catch (er) { t.disabled = false; toast('Gagal: ' + (er.message || er.code), 6000); }
 });
 function viewMateriA() {
