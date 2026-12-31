@@ -290,7 +290,7 @@
   }
 
   /* ================================================= MONITORING (rekap %) */
-  var MON_ST = { cid: '', f: 'all', q: '', open: {}, multi: false, sel: {} };
+  var MON_ST = { cid: '', f: 'all', q: '', open: {}, multi: false, sel: {}, pmOpen: {} };
   function loadRekap(cid, force) {
     if (!force && REKAP[cid] && Date.now() - REKAP[cid].t < 60000) return Promise.resolve(REKAP[cid]);
     return C.api('mpRekap', { cid: cid }).then(function (r) {
@@ -380,17 +380,29 @@
   function selList() { return camps().filter(function (c) { return MON_ST.sel[c.id]; }).map(function (c) { return c.id; }); }
   function pickHtml() {
     var byM = {}, mo = []; camps().forEach(function (x) { if (!byM[x.month]) { byM[x.month] = []; mo.push(x.month); } byM[x.month].push(x); });
-    var M = MON_ST.multi, n = selList().length;
-    return '<div class="mp-pick"><div class="mp-pick-h"><b>Pilih promo</b>'
-      + '<label class="mp-sw"><input type="checkbox" data-mpmulti' + (M ? ' checked' : '') + '><i></i>Bandingkan beberapa promo</label>'
-      + (M ? '<button class="lnk" data-mpall="aktif">Semua yang aktif</button><button class="lnk" data-mpall="0">Kosongkan</button><span class="mp-pn">' + n + ' dipilih</span>' : '') + '</div>'
-      + mo.sort().reverse().map(function (m) {
-        return '<div class="mp-pm"><span>' + esc(fmtM(m)) + '</span><div>' + byM[m].map(function (x) {
-          var on = M ? !!MON_ST.sel[x.id] : x.id === MON_ST.cid, Rx = REKAP[x.id], v = Rx ? ratio(build(Rx).nat.all) : null;
-          return '<button class="mp-chip' + (on ? ' on' : '') + (x.aktif ? '' : ' off') + '" data-mpchip="' + esc(x.id) + '">' + (M ? '<i class="ck">' + (on ? '✓' : '') + '</i>' : '') + esc(x.name)
-            + (v != null ? '<em class="t-' + tone(v) + '">' + pct(v) + '</em>' : '') + '</button>';
-        }).join('') + '</div></div>';
+    mo = mo.sort().reverse();
+    var M = MON_ST.multi, n = selList().length, isSite = role() === 'site';
+    // bulan mana yang berisi promo terpilih → dibuka otomatis; sisanya dilipat
+    var selM = {}, anySel = false;
+    camps().forEach(function (x) { if ((M && MON_ST.sel[x.id]) || (!M && x.id === MON_ST.cid)) { selM[x.month] = 1; anySel = true; } });
+    var h = '<div class="mp-pick"><div class="mp-pick-h"><b>Pilih promo</b>'
+      + (isSite ? '<span class="mp-phint">Ketuk bulan untuk melihat promonya</span>'
+        : '<label class="mp-sw"><input type="checkbox" data-mpmulti' + (M ? ' checked' : '') + '><i></i>Bandingkan beberapa promo</label>'
+          + (M ? '<button class="lnk" data-mpall="aktif">Semua yang aktif</button><button class="lnk" data-mpall="0">Kosongkan</button><span class="mp-pn">' + n + ' dipilih</span>' : '')) + '</div>';
+    h += mo.map(function (m, i) {
+      var list = byM[m], open = MON_ST.pmOpen[m] != null ? MON_ST.pmOpen[m] : (!!selM[m] || (!anySel && i === 0));
+      var nsel = list.filter(function (x) { return M ? MON_ST.sel[x.id] : x.id === MON_ST.cid; }).length;
+      var aktif = list.filter(function (x) { return x.aktif; }).length;
+      var s = '<div class="mp-pg' + (open ? ' open' : '') + '"><button class="mp-pgh" data-mpmth="' + esc(m) + '" aria-expanded="' + open + '">' + svg('next')
+        + '<b>' + esc(fmtM(m)) + '</b><span>' + list.length + ' promo' + (aktif ? '' : ' · arsip') + (nsel ? ' · <i>' + nsel + ' dipilih</i>' : '') + '</span></button>';
+      if (open) s += '<div class="mp-pgb">' + list.map(function (x) {
+        var on = M ? !!MON_ST.sel[x.id] : x.id === MON_ST.cid, Rx = REKAP[x.id], v = Rx ? ratio(build(Rx).nat.all) : null;
+        return '<button class="mp-chip' + (on ? ' on' : '') + (x.aktif ? '' : ' off') + '" data-mpchip="' + esc(x.id) + '">' + (M ? '<i class="ck">' + (on ? '✓' : '') + '</i>' : '') + esc(x.name)
+          + (v != null ? '<em class="t-' + tone(v) + '">' + pct(v) + '</em>' : '') + '</button>';
       }).join('') + '</div>';
+      return s + '</div>';
+    }).join('');
+    return h + '</div>';
   }
   /* tampilan gabungan beberapa promo: kolom = promo (A, B, C…) */
   function monMultiHtml(CS) {
@@ -472,6 +484,12 @@
     if (t.dataset.mpf) { MON_ST.f = t.dataset.mpf; MON_ST.open = {}; repaintMon(); return; }
     if (t.dataset.mpref != null) { repaintMon(true); return; }
     if (t.dataset.mpexp != null) { expDlg(); }
+  });
+  document.addEventListener('click', function (e) {
+    var mt = e.target.closest && e.target.closest('[data-mpmth]'); if (!mt) return;
+    var m = mt.dataset.mpmth, cur = mt.getAttribute('aria-expanded') === 'true';
+    MON_ST.pmOpen[m] = !cur;
+    var p = document.querySelector('.mp-pick'); if (p) { var d = document.createElement('div'); d.innerHTML = pickHtml(); p.replaceWith(d.firstChild); }
   });
   document.addEventListener('click', function (e) {
     var t = e.target.closest && e.target.closest('[data-mpchip],[data-mpall]'); if (!t) return;
