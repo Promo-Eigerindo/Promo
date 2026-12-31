@@ -242,7 +242,7 @@
     hydrateImgs(el);
   }
   function mountStore(el) {
-    var L = active();
+    var L = active(); paintHero();
     if (!L.length) { el.innerHTML = ''; return; }
     el.innerHTML = '<div class="mp-wrap"><div class="ph"><h2>Lapor pemasangan materi</h2></div><section class="panel"><span class="spin"></span>Memuat…</section></div>';
     Promise.all(L.map(function (c) { return loadMine(c.id).catch(function () {}); }))
@@ -250,8 +250,36 @@
       .catch(function (e) { el.innerHTML = '<div class="empty">Gagal memuat: ' + esc(e.message || e) + '</div>'; });
   }
   /* banner di beranda toko: masih ada materi yang belum dilapor */
+  /* kartu pembuka toko: apa yang harus dikerjakan sekarang, paling dekat batasnya, tombol langsung ke tugasnya */
+  function paintHero() {
+    if (role() !== 'site') { window.MP.need = 0; return; }
+    var need = 0, tot = 0, near = null, nearLeft = 0, known = 0, L = active();
+    L.forEach(function (c) {
+      var m = MINE[c.id]; if (!m) return; known++;
+      var s = storeScore(c, m, MYST), left = s.need - s.lapor; tot += s.need;
+      if (left > 0) { need += left; if (!near || (c.deadline || '9999') < (near.deadline || '9999')) { near = c; nearLeft = left; } }
+    });
+    if (known) window.MP.need = need;
+    document.querySelectorAll('[data-mpneed]').forEach(function (b) { b.hidden = !window.MP.need; b.textContent = window.MP.need || ''; });
+    document.querySelectorAll('[data-mphero]').forEach(function (el) {
+      var me = C.me(), hi = '<small>' + esc(me.code || '') + ' · ' + esc(me.name || '') + '</small>';
+      if (L.length && !known) { el.innerHTML = '<div class="th">' + hi + '<h1><span class="spin"></span> Memuat tugas…</h1></div>'; return; }
+      if (!need) { el.innerHTML = '<div class="th ok"><div class="tt">' + hi + '<h1>' + (tot ? 'Semua materi sudah dilapor' : 'Belum ada tugas pemasangan') + '</h1><p>' + (tot ? 'Terima kasih! Cek hasilnya di menu Monitoring.' : 'Tugas baru akan muncul di sini.') + '</p></div><span class="tk">✓</span></div>'; return; }
+      var d = daysTo(near.deadline), late = d != null && d < 0, dt = d == null ? '' : d > 1 ? d + ' hari lagi' : d === 1 ? 'besok' : d === 0 ? 'hari ini' : 'lewat ' + (-d) + ' hari';
+      el.innerHTML = '<div class="th"><div class="tt">' + hi + '<h1><b>' + need + '</b> materi belum dilapor</h1></div>'
+        + '<div class="mp-ring tr" style="--p:' + ((tot - need) / tot * 100) + '"><span><b>' + (tot - need) + '/' + tot + '</b><small>selesai</small></span></div>'
+        + '<button class="tb" data-mpjump="' + esc(near.id) + '"><span><small>Kerjakan dulu' + (dt ? ' · <i class="' + (late ? 'late' : '') + '">batas ' + esc(fmtD(near.deadline)) + ', ' + dt + '</i>' : '') + '</small><b>' + esc(near.name) + '</b></span><em>Lapor ' + svg('next') + '</em></button>'
+        + '<ol class="ts"><li><b>1</b>Ambil desain</li><li><b>2</b>' + (needQty(near) ? 'Isi jumlah' : 'Pasang') + '</li><li><b>3</b>Kirim bukti</li></ol></div>';
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('[data-mpjump]'); if (!t) return;
+    var id = t.dataset.mpjump, c = camps().filter(function (x) { return x.id === id; })[0], el = document.querySelector('[data-mpstore]'); if (!c || !el) return;
+    OPEN[id] = true; OPEN['m:' + (c.month || '-')] = true; storeList(el);
+    var k = document.querySelector('[data-mpc="' + id + '"]'); if (k) k.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  });
   function paintBanners() {
-    paintBell();
+    paintBell(); paintHero();
     document.querySelectorAll('[data-mpban]').forEach(function (el) {
       var L = active(), need = 0, near = null;
       L.forEach(function (c) { var m = MINE[c.id]; if (!m) return; var s = storeScore(c, m, MYST), left = s.need - s.lapor; if (left > 0) { need += left; if (!near || (c.deadline && c.deadline < near.deadline)) near = c; } });
@@ -1361,6 +1389,7 @@
 
   if (window.MutationObserver) new MutationObserver(function () { clearTimeout(scan._t); scan._t = setTimeout(scan, 20); }).observe(document.documentElement, { childList: true, subtree: true });
   window.MP = {
+    need: 0,
     setup: function (cfg) { C = cfg; scan(); },
     openCamp: function (cid) { MON_ST.cid = cid; MON_ST.open = {}; },
     openSlug: function (s) { var c = campBySlug(s); if (c) { MON_ST.cid = c.id; MON_ST.open = {}; } return !!c; },
