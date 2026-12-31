@@ -83,11 +83,11 @@
   }
   function itemsFor(c, st, g) { return (c.items || []).filter(function (x) { return inScope(x, st) && (!g || (x.grp || 'Offline') === g); }); }
   function storeScore(c, map, st) {                // map: item → row · st: [code, name, branch, regional]
-    var r = { g: {}, all: [0, 0], lapor: 0, no: 0, need: 0 };
+    var r = { g: {}, all: [0, 0], lapor: 0, no: 0, need: 0, q: {} };
     groupsOf(c).forEach(function (g) { r.g[g] = [0, 0]; });
     itemsFor(c, st).forEach(function (it) {
       var row = map && map[it.k], ok = row ? 1 : 0, g = it.grp || 'Offline';      // DONE = terpasang ATAU tidak pasang dengan alasan; yang dihitung kurang hanya yang tidak lapor
-      r.g[g][1]++; r.g[g][0] += ok; r.all[1]++; r.all[0] += ok; r.need++; if (row) r.lapor++; if (row && row.status === 'no') r.no++;
+      r.g[g][1]++; r.g[g][0] += ok; r.all[1]++; r.all[0] += ok; r.need++; if (row) r.lapor++; if (row && row.status === 'no') r.no++; if (row && row.status === 'ok' && +row.qty) r.q[it.k] = +row.qty;
     });
     return r;
   }
@@ -98,7 +98,7 @@
   function loadMine(cid, force) {
     if (!force && MINE[cid] && Date.now() - MINE_AT[cid] < 120000) return Promise.resolve(MINE[cid]);
     return C.api('mpMine', { cid: cid }).then(function (r) {
-      var m = {}; (r.rows || []).forEach(function (x) { m[x[1]] = { status: x[2], reason: x[3], note: x[4], file: x[5], at: x[6], link: x[7] || '' }; });
+      var m = {}; (r.rows || []).forEach(function (x) { m[x[1]] = { status: x[2], reason: x[3], note: x[4], file: x[5], at: x[6], link: x[7] || '', qty: +x[8] || '' }; });
       if (r.reasons) REASONS = r.reasons; PUB = r.pub !== false;
       if (r.st) MYST = r.st;
       MINE[cid] = m; MINE_AT[cid] = Date.now(); return m;
@@ -130,16 +130,49 @@
     return /instagram\.com/.test(m) ? 'Instagram' : /tiktok\.com/.test(m) ? 'TikTok' : /youtu\.?be/.test(m) ? 'YouTube' : /facebook\.com|fb\.watch/.test(m) ? 'Facebook'
       : /x\.com|twitter\.com/.test(m) ? 'X/Twitter' : /wa\.me|whatsapp/.test(m) ? 'WhatsApp' : /drive\.google/.test(m) ? 'Google Drive' : m.replace(/^https?:\/\/(www\.)?/, '').split('/')[0];
   }
+  /* ---- jumlah pemasangan (qty): wajib mulai promo Januari 2027 */
+  var QTY_FROM = '2027-01', QTY = {};              // QTY = isian yang belum dikirim, per cid|materi
+  function needQty(c) { return String(c && c.month || '') >= QTY_FROM; }
+  function unitOf(it) { return (it.bukti === 'link' || /online|kol|sosmed|digital/i.test(it.grp || '')) ? 'posting' : 'titik'; }
+  function nf(n) { return Number(n || 0).toLocaleString('id-ID'); }
+  function qtyVal(key, row) { var v = QTY[key] != null ? QTY[key] : (row && row.qty) || ''; return /^\d{1,3}$/.test(String(v)) && +v >= 1 ? +v : 0; }
+  function qtyBox(key, it, row) {
+    var v = QTY[key] != null ? QTY[key] : (row && row.qty) || '', u = unitOf(it);
+    return '<div class="mp-q" data-mpqbox="' + esc(key) + '"><span class="mp-ql">' + (u === 'posting' ? 'Berapa posting?' : 'Dipasang di berapa titik?') + '</span><span class="mp-qs"><button type="button" data-mpqs="-1" aria-label="Kurangi">−</button>'
+      + '<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" data-mpqty placeholder="0" aria-label="Jumlah ' + esc(it.label) + ' (' + u + ')" value="' + esc(v) + '"><button type="button" data-mpqs="1" aria-label="Tambah">+</button></span><span class="mp-qu">' + u + '</span></div>';
+  }
+  /* sebelum foto / link dikirim: jumlah harus sudah diisi */
+  function qtyOk(key) {
+    var c = camps().filter(function (x) { return x.id === key.split('|')[0]; })[0]; if (!needQty(c)) return true;
+    if (qtyVal(key, (MINE[c.id] || {})[key.split('|')[1]])) return true;
+    var b = document.querySelector('[data-mpqbox="' + key + '"]');
+    if (b) { b.classList.remove('err'); void b.offsetWidth; b.classList.add('err'); b.querySelector('input').focus(); }
+    C.toast('Isi jumlah pemasangan dulu, baru kirim buktinya.'); return false;
+  }
+  function qtySaved(r, q) { if (q && r.qty == null) C.toast('Bukti terkirim, tapi jumlahnya belum tersimpan karena server belum diperbarui. Hubungi admin.', 8000); return r.qty || ''; }
+  document.addEventListener('input', function (e) {
+    var t = e.target; if (!t.matches || !t.matches('[data-mpqty]')) return;
+    t.value = t.value.replace(/\D+/g, '').replace(/^0+/, ''); var b = t.closest('[data-mpqbox]'); QTY[b.dataset.mpqbox] = t.value; b.classList.remove('err');
+  });
+  document.addEventListener('click', function (e) {
+    var s = e.target.closest && e.target.closest('[data-mpqs]');
+    if (s) { var b = s.closest('[data-mpqbox]'), i = b.querySelector('input'), n = Math.max(0, Math.min(999, (+i.value || 0) + (+s.dataset.mpqs))); i.value = n || ''; QTY[b.dataset.mpqbox] = i.value; b.classList.remove('err'); return; }
+    var cam = e.target.closest && e.target.closest('label.mp-cam'), f = cam && cam.querySelector('[data-mpfile]');
+    if (f && !qtyOk(f.dataset.mpfile)) e.preventDefault();
+  });
   function itemRow(c, it, row) {
-    var key = c.id + '|' + it.k, b = BUSY[key], bk = it.bukti || 'foto';
+    var key = c.id + '|' + it.k, b = BUSY[key], bk = it.bukti || 'foto', nq = needQty(c), u = unitOf(it), q1 = nq ? qtyBox(key, it, row) : '';
+    var qTxt = nq ? (row && row.qty ? ' · ' + nf(row.qty) + ' ' + u : ' · <em class="mp-qmiss">jumlah belum diisi</em>') : (row && row.qty ? ' · ' + nf(row.qty) + ' ' + u : '');
+    var qBtn = nq ? '<button class="btn sm" data-mpqform="' + esc(key) + '">' + (row && row.qty ? 'Ubah jumlah' : 'Isi jumlah') + '</button>' : '';
     var okFoto = row && row.status === 'ok' && row.file, okLink = row && row.status === 'ok' && row.link;
     var file = bk === 'link' ? '' : '<label class="btn primary sm mp-cam">' + svg('image') + (okFoto ? 'Ganti foto' : bk === 'bebas' ? 'Foto' : 'Terpasang · foto') + '<input type="file" accept="image/*" data-mpfile="' + esc(key) + '" hidden></label>';
     var link = bk === 'foto' ? '' : '<button class="btn ' + (bk === 'link' ? 'primary ' : '') + 'sm mp-cam" data-mplinkform="' + esc(key) + '">' + svg('ext') + (okLink ? 'Ganti link' : bk === 'bebas' ? 'Link posting' : 'Terpasang · link posting') + '</button>';
     var need = bk === 'link' ? 'link postingan (IG / TikTok / dll.)' : bk === 'bebas' ? 'foto atau link postingan' : 'foto';
     var h = '<div class="mp-i' + (row ? ' s-' + row.status : '') + '" data-mpi="' + esc(key) + '"><div class="mp-l"><b>' + esc(it.label) + '</b>';
     if (b && b.t === 'up') return h + '<small><span class="spin"></span>Mengirim foto (' + b.kb + ' KB, asli ' + b.orig + ' KB)…</small></div><div class="mp-th">' + imgTag('', 0, b.data) + '</div></div>';
+    if (b && b.t === 'qty') return h + '</div><div class="mp-no">' + q1 + '<div class="mp-a"><button class="btn primary sm" data-mpqsave="' + esc(key) + '">Simpan jumlah</button><button class="btn sm" data-mpcancel="' + esc(key) + '">Batal</button></div></div></div>';
     if (b && b.t === 'link') {
-      return h + '</div><div class="mp-no">'
+      return h + '</div><div class="mp-no">' + q1
         + '<input class="inp" type="url" inputmode="url" data-mpurl placeholder="Tempel link postingan, mis. https://www.instagram.com/p/…" value="' + esc(row && row.link || '') + '">'
         + '<small class="muted">Buka postingan di aplikasi → Bagikan/Share → Salin link → tempel di sini.</small>'
         + '<div class="mp-a"><button class="btn primary sm" data-mplinksave="' + esc(key) + '">Simpan link</button><button class="btn sm" data-mpcancel="' + esc(key) + '">Batal</button></div></div></div>';
@@ -150,12 +183,12 @@
         + '<input class="inp" data-mpnote maxlength="200" placeholder="Keterangan (wajib bila Lainnya)" value="' + esc(row && row.note || '') + '">'
         + '<div class="mp-a"><button class="btn primary sm" data-mpnosave="' + esc(key) + '">Simpan</button><button class="btn sm" data-mpcancel="' + esc(key) + '">Batal</button></div></div></div>';
     }
-    if (!row) return h + '<small class="muted">Belum dilaporkan · bukti: ' + need + '</small></div><div class="mp-a">' + file + link + '<button class="btn sm" data-mpnoform="' + esc(key) + '">Tidak pasang</button></div></div>';
-    if (okLink) return h + '<small class="ok">✓ Terpasang · ' + esc(fmtT(row.at)) + '</small><div class="mp-a">' + file + link + '<button class="btn sm ghost" data-mpclear="' + esc(key) + '">Batalkan</button></div></div>'
+    if (!row) return h + '<small class="muted">Belum dilaporkan · bukti: ' + need + '</small>' + q1 + '</div><div class="mp-a">' + file + link + '<button class="btn sm" data-mpnoform="' + esc(key) + '">Tidak pasang</button></div></div>';
+    if (okLink) return h + '<small class="ok">✓ Terpasang · ' + esc(fmtT(row.at)) + qTxt + '</small><div class="mp-a">' + qBtn + file + link + '<button class="btn sm ghost" data-mpclear="' + esc(key) + '">Batalkan</button></div></div>'
       + '<a class="mp-lk" href="' + esc(row.link) + '" target="_blank" rel="noopener">' + svg('ext') + '<span><b>' + esc(platform(row.link)) + '</b><small>' + esc(row.link) + '</small></span></a></div>';
-    if (row.status === 'ok') return h + '<small class="ok">✓ Terpasang · ' + esc(fmtT(row.at)) + '</small><div class="mp-a">' + file + link + '<button class="btn sm ghost" data-mpclear="' + esc(key) + '">Batalkan</button></div></div>'
+    if (row.status === 'ok') return h + '<small class="ok">✓ Terpasang · ' + esc(fmtT(row.at)) + qTxt + '</small><div class="mp-a">' + qBtn + file + link + '<button class="btn sm ghost" data-mpclear="' + esc(key) + '">Batalkan</button></div></div>'
       + '<button class="mp-th" data-mpview="' + esc(row.file) + '" data-cap="' + esc(it.label) + '">' + imgTag(row.file, 0, row.local) + '</button></div>';
-    return h + '<small class="bad">✕ Tidak dipasang: ' + esc(row.reason) + (row.note ? ' — ' + esc(row.note) : '') + '</small><div class="mp-a">' + file + link + '<button class="btn sm" data-mpnoform="' + esc(key) + '">Ubah alasan</button></div></div></div>';
+    return h + '<small class="bad">✕ Tidak dipasang: ' + esc(row.reason) + (row.note ? ' — ' + esc(row.note) : '') + '</small>' + q1 + '<div class="mp-a">' + file + link + '<button class="btn sm" data-mpnoform="' + esc(key) + '">Ubah alasan</button></div></div></div>';
   }
   function paintStore(cid) {
     if (OPEN[cid] == null) OPEN[cid] = true;                  // sedang diisi → tetap terbuka walau sudah lengkap
@@ -227,13 +260,15 @@
     var t = e.target; if (!t.matches || !t.matches('input[data-mpfile]')) return;
     var f = t.files && t.files[0]; if (!f) return;
     var p = t.getAttribute('data-mpfile').split('|'), cid = p[0], k = p[1], key = cid + '|' + k;
+    if (!qtyOk(key)) { t.value = ''; return; }
+    var qn = needQty(camps().filter(function (x) { return x.id === cid; })[0]) ? qtyVal(key, (MINE[cid] || {})[k]) : '';
     var me = C.me(), stamp = (me.code || '') + ' · ' + new Date().toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
     try {
       var z = await compress(f, stamp);
       BUSY[key] = { t: 'up', data: z.data, kb: z.kb, orig: z.orig }; paintStore(cid);
-      var r = await C.post({ a: 'mpUp', cid: cid, item: k, data: z.data });
-      MINE[cid] = MINE[cid] || {}; MINE[cid][k] = { status: 'ok', file: r.file, at: new Date().toISOString(), local: z.data };
-      IMG[r.file] = z.data; C.toast('Foto terkirim (' + z.kb + ' KB).');
+      var r = await C.post({ a: 'mpUp', cid: cid, item: k, data: z.data, qty: qn });
+      MINE[cid] = MINE[cid] || {}; MINE[cid][k] = { status: 'ok', file: r.file, at: new Date().toISOString(), local: z.data, qty: qtySaved(r, qn) }; delete QTY[key];
+      IMG[r.file] = z.data; if (!qn || r.qty) C.toast('Foto terkirim (' + z.kb + ' KB)' + (qn ? ', jumlah ' + qn : '') + '.');
     } catch (er) { C.toast('Gagal mengirim foto: ' + (er.message || er.code || er) + '. Coba lagi.', 6000); }
     delete BUSY[key]; paintStore(cid);
   });
@@ -244,24 +279,34 @@
       else { var id = tg.dataset.mptog, cur = tg.closest('.mp-c').classList.contains('open'); OPEN[id] = !cur; }
       document.querySelectorAll('[data-mpstore]').forEach(storeList); return;
     }
-    var t = e.target.closest && e.target.closest('[data-mpnoform],[data-mpcancel],[data-mpnosave],[data-mpclear],[data-mpview],[data-mpgo],[data-mpmonopen],[data-mplinkform],[data-mplinksave]'); if (!t) return;
+    var t = e.target.closest && e.target.closest('[data-mpnoform],[data-mpcancel],[data-mpnosave],[data-mpclear],[data-mpview],[data-mpgo],[data-mpmonopen],[data-mplinkform],[data-mplinksave],[data-mpqform],[data-mpqsave]'); if (!t) return;
     var a = t.dataset;
     if (a.mpgo) { C.go('materi'); return; }
     if (a.mpmonopen) { C.openMonitor(a.mpmonopen); return; }
     if (a.mpview) { viewer(a.mpview, a.cap || ''); return; }
-    var key = a.mpnoform || a.mpcancel || a.mpnosave || a.mpclear || a.mplinkform || a.mplinksave, cid = key.split('|')[0], k = key.split('|')[1];
+    var key = a.mpnoform || a.mpcancel || a.mpnosave || a.mpclear || a.mplinkform || a.mplinksave || a.mpqform || a.mpqsave, cid = key.split('|')[0], k = key.split('|')[1];
+    if (a.mpqform) { delete QTY[key]; BUSY[key] = { t: 'qty' }; paintStore(cid); var qi = document.querySelector('[data-mpqbox="' + key + '"] input'); if (qi) { qi.focus(); qi.select(); } return; }
+    if (a.mpqsave) {
+      if (!qtyOk(key)) return;
+      var nq2 = qtyVal(key, MINE[cid][k]); t.disabled = true;
+      try { await C.post({ a: 'mpQty', cid: cid, item: k, qty: nq2 }); MINE[cid][k].qty = nq2; delete QTY[key]; delete BUSY[key]; C.toast('Jumlah tersimpan.'); }
+      catch (er) { t.disabled = false; C.toast('Gagal: ' + (er.message || er.code), 6000); return; }
+      paintStore(cid); return;
+    }
     if (a.mplinkform) { BUSY[key] = { t: 'link' }; paintStore(cid); var u = document.querySelector('[data-mpi="' + key + '"] [data-mpurl]'); if (u) u.focus(); return; }
     if (a.mplinksave) {
       var bx = t.closest('.mp-i'), url = bx.querySelector('[data-mpurl]').value.trim();
       var mm = url.match(/https?:\/\/\S+/i); url = mm ? mm[0] : url;                 // teks bagikan IG/TikTok sering berisi kalimat + link
       if (!/^https?:\/\/[^\s]+\.[^\s]+/i.test(url)) { C.toast('Tempel link lengkap yang diawali https://'); bx.querySelector('[data-mpurl]').focus(); return; }
+      if (!qtyOk(key)) return;
+      var qL = needQty(camps().filter(function (x) { return x.id === cid; })[0]) ? qtyVal(key, MINE[cid][k]) : '';
       t.disabled = true;
-      try { await C.post({ a: 'mpLink', cid: cid, item: k, url: url }); MINE[cid][k] = { status: 'ok', link: url, file: '', at: new Date().toISOString() }; delete BUSY[key]; C.toast('Link tersimpan.'); }
+      try { var rL = await C.post({ a: 'mpLink', cid: cid, item: k, url: url, qty: qL }); if (!qL || rL.qty) C.toast('Link tersimpan.'); MINE[cid][k] = { status: 'ok', link: url, file: '', at: new Date().toISOString(), qty: qtySaved(rL, qL) }; delete BUSY[key]; delete QTY[key]; }
       catch (er) { t.disabled = false; C.toast('Gagal: ' + (er.message || er.code), 6000); return; }
       paintStore(cid); return;
     }
     if (a.mpnoform) { if (!REASONS.length) await loadMine(cid, true); BUSY[key] = { t: 'form' }; paintStore(cid); return; }
-    if (a.mpcancel) { delete BUSY[key]; paintStore(cid); return; }
+    if (a.mpcancel) { delete BUSY[key]; delete QTY[key]; paintStore(cid); return; }
     if (a.mpnosave) {
       var box = t.closest('.mp-i'), rs = box.querySelector('[data-mpreason]').value, nt = box.querySelector('[data-mpnote]').value.trim();
       if (!rs) { C.toast('Pilih alasannya dulu.'); return; }
@@ -295,15 +340,15 @@
     if (!force && REKAP[cid] && Date.now() - REKAP[cid].t < 60000) return Promise.resolve(REKAP[cid]);
     return C.api('mpRekap', { cid: cid }).then(function (r) {
       if (r.reasons) REASONS = r.reasons; PUB = r.pub !== false;
-      var by = {}; (r.rows || []).forEach(function (x) { (by[x[0]] = by[x[0]] || {})[x[1]] = { status: x[2], reason: x[3], note: x[4], file: x[5], at: x[6], link: x[7] || '' }; });
+      var by = {}; (r.rows || []).forEach(function (x) { (by[x[0]] = by[x[0]] || {})[x[1]] = { status: x[2], reason: x[3], note: x[4], file: x[5], at: x[6], link: x[7] || '', qty: +x[8] || '' }; });
       REKAP[cid] = { t: Date.now(), camp: r.camp, stores: r.stores || [], by: by, folder: r.folder || '' };
       return REKAP[cid];
     });
   }
   function build(R) {                              // → { nat, regs: [{name, sc, branches:[{name, sc, stores:[...]}]}] }
     var c = R.camp, GR = groupsOf(c), regs = {};
-    var add = function (t, s) { GR.forEach(function (g) { t.g[g][0] += s.g[g][0]; t.g[g][1] += s.g[g][1]; }); t.all[0] += s.all[0]; t.all[1] += s.all[1]; t.n++; if (s.lapor) t.lapor++; if (s.lapor === s.need) t.full++; };
-    var blank = function () { var b = { g: {}, all: [0, 0], n: 0, lapor: 0, full: 0 }; GR.forEach(function (g) { b.g[g] = [0, 0]; }); return b; }, nat = blank();
+    var add = function (t, s) { GR.forEach(function (g) { t.g[g][0] += s.g[g][0]; t.g[g][1] += s.g[g][1]; }); t.all[0] += s.all[0]; t.all[1] += s.all[1]; t.n++; if (s.lapor) t.lapor++; if (s.lapor === s.need) t.full++; Object.keys(s.q).forEach(function (k) { t.q[k] = (t.q[k] || 0) + s.q[k]; }); };
+    var blank = function () { var b = { g: {}, all: [0, 0], n: 0, lapor: 0, full: 0, q: {} }; GR.forEach(function (g) { b.g[g] = [0, 0]; }); return b; }, nat = blank();
     R.stores.forEach(function (s) {
       if (/own\s*platform|e-?commerce/i.test(s[3] + ' ' + s[2])) return;   // e-commerce tidak dimonitor
       var nz = function (v) { return String(v || '').replace(/\s+/g, ' ').trim().toUpperCase().replace(/^REQ\s*(\d+)$/, 'REG $1'); }, sc = storeScore(c, R.by[s[0]], s), rg = nz(s[3]) || 'TANPA REGIONAL', br = nz(s[2]) || 'TANPA BRANCH';
@@ -323,14 +368,25 @@
     var chips = itemsFor(c, s.st).map(function (it) {
       var r = s.map[it.k];
       if (!r) return '<span class="mp-ch r" title="' + esc(it.label) + ': belum lapor (tidak ada alasan)" data-mpwhy="' + esc(it.label + ': belum dilaporkan, tidak ada alasan') + '">✕</span>';
-      if (r.status === 'ok' && r.link) return '<a class="mp-ch g" href="' + esc(r.link) + '" target="_blank" rel="noopener" title="' + esc(it.label + ': ' + platform(r.link) + ' (buka posting)') + '">🔗</a>';
-      if (r.status === 'ok') return '<button class="mp-ch g" data-mpview="' + esc(r.file) + '" data-cap="' + esc(s.code + ' ' + s.name + ' · ' + it.label) + '" title="' + esc(it.label) + ': terpasang">✓</button>';
+      if (r.status === 'ok' && r.link) return '<a class="mp-ch g" href="' + esc(r.link) + '" target="_blank" rel="noopener" title="' + esc(it.label + ': ' + platform(r.link) + (r.qty ? ' · ' + r.qty + ' ' + unitOf(it) : '') + ' (buka posting)') + '">🔗' + (r.qty ? '<i>' + r.qty + '</i>' : '') + '</a>';
+      if (r.status === 'ok') return '<button class="mp-ch g" data-mpview="' + esc(r.file) + '" data-cap="' + esc(s.code + ' ' + s.name + ' · ' + it.label + (r.qty ? ' · ' + r.qty + ' ' + unitOf(it) : '')) + '" title="' + esc(it.label) + ': terpasang' + (r.qty ? ' ' + r.qty + ' ' + unitOf(it) : '') + '">✓' + (r.qty ? '<i>' + r.qty + '</i>' : '') + '</button>';
       return '<span class="mp-ch a" title="' + esc(it.label + ': tidak pasang — ' + r.reason + (r.note ? ' — ' + r.note : '')) + '" data-mpwhy="' + esc(it.label + ': tidak pasang — ' + r.reason + (r.note ? ' (' + r.note + ')' : '')) + '">!</span>';
     }).join('');
     var bm = role() === 'ho' || role() === 'admin';
     return '<tr class="mp-st' + (mine ? ' me' : '') + (s.sc.lapor ? '' : ' belum') + '"><th><b>' + esc(s.code) + '</b> ' + esc(String(s.name).replace(/^EIGER\s+/i, '')) + '<div class="mp-chs">' + chips
       + (bm ? '<button class="mp-close" data-mpclose="' + esc(s.code) + '" data-nm="' + esc(s.name) + '" title="Tandai toko ini sudah tutup">Toko tutup?</button>' : '') + '</div></th>'
       + '<td class="mp-n">' + s.sc.lapor + '/' + s.sc.need + '</td>' + gcells(s.sc) + '</tr>';
+  }
+  /* total jumlah terpasang per materi (promo 2027 ke atas) */
+  function qtyPanel(c, T) {
+    if (!needQty(c)) return '';
+    var IT = c.items || [], cnt = {}, max = 1;
+    T.regs.forEach(function (G) { G.branches.forEach(function (B) { B.stores.forEach(function (s) { Object.keys(s.sc.q).forEach(function (k) { cnt[k] = (cnt[k] || 0) + 1; }); }); }); });
+    IT.forEach(function (it) { max = Math.max(max, T.nat.q[it.k] || 0); });
+    return '<div class="mp-qp"><h4>Jumlah terpasang per materi <span>nasional</span></h4>' + IT.map(function (it) {
+      var v = T.nat.q[it.k] || 0, n = cnt[it.k] || 0;
+      return '<div class="r"><span class="l">' + esc(it.label) + '</span><span class="b"><i style="width:' + (v / max * 100) + '%"></i></span><b>' + nf(v) + ' <small>' + unitOf(it) + '</small></b><span class="n">' + (n ? n + ' toko · rata-rata ' + (v / n).toLocaleString('id-ID', { maximumFractionDigits: 1 }) : 'belum ada') + '</span></div>';
+    }).join('') + '</div>';
   }
   function monHtml(R) {
     var c = R.camp, T = build(R), me = C.me(), isSite = role() === 'site', f = MON_ST.f, q = MON_ST.q.toLowerCase();
@@ -355,6 +411,7 @@
       + T.groups.map(function (g) { var v = ratio(N.g[g]); return '<div class="k t-' + tone(v) + '"><small>' + esc(g) + '</small><b>' + pct(v) + '</b></div>'; }).join('')
       + '<div class="k"><small>Terpasang · tidak pasang</small><b>' + phys.ok + '<span> · ' + phys.no + '</span></b></div>'
       + '<div class="k"><small>Toko sudah lapor</small><b>' + N.lapor + '<span>/' + N.n + '</span></b></div></div>'
+      + qtyPanel(c, T)
       + '<p class="small muted" style="margin:6px 2px 10px">Materi: ' + (c.items || []).map(function (x) { return esc(x.label) + ' <i>(' + esc(x.grp) + (x.scope ? ' · khusus ' + esc(x.scope) : '') + ')</i>'; }).join(' · ') + (c.deadline ? ' · batas lapor ' + fmtD(c.deadline) : '') + '. Persentase = materi yang <b>sudah dilapor</b> (terpasang atau tidak pasang + alasan) ÷ materi wajib. Yang mengurangi % hanya materi yang tidak dilapor sama sekali.</p>'
       + '<div class="mp-fl"><div class="seg">' + [['all', 'Semua'], ['belum', 'Belum lapor'], ['kurang', 'Belum 100%'], ['tidak', 'Ada yg tidak pasang']].map(function (x) { return '<button data-mpf="' + x[0] + '" class="' + (f === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>'
       + '<input class="inp" type="search" data-mpq placeholder="Cari No Site / nama toko" value="' + esc(MON_ST.q) + '"></div>'
@@ -373,7 +430,7 @@
     h += '</tbody></table></div>';
     var RK = Object.keys(reasons).sort(function (a, b) { return reasons[b] - reasons[a]; });
     if (RK.length) h += '<div class="mp-rs"><h4>Alasan tidak pasang</h4>' + RK.map(function (k) { return '<div><span>' + esc(k) + '</span><b>' + reasons[k] + '</b></div>'; }).join('') + '</div>';
-    h += '<p class="small muted mp-leg"><span class="mp-ch g">✓</span> terpasang, foto <span class="mp-ch g">🔗</span> terpasang, link posting <span class="mp-ch a">!</span> tidak pasang dengan alasan, tetap dihitung (ketuk untuk alasan) <span class="mp-ch r">✕</span> belum lapor / tanpa alasan</p></div>';
+    h += '<p class="small muted mp-leg"><span class="mp-ch g">✓</span> terpasang, foto <span class="mp-ch g">🔗</span> terpasang, link posting <span class="mp-ch a">!</span> tidak pasang dengan alasan, tetap dihitung (ketuk untuk alasan) <span class="mp-ch r">✕</span> belum lapor / tanpa alasan' + (needQty(c) ? '. Angka di sebelah ✓ / 🔗 = jumlah titik atau posting.' : '') + '</p></div>';
     return h;
   }
   /* ------- pemilih promo (chip) + mode bandingkan beberapa promo */
@@ -603,7 +660,7 @@
     var L = campOrder(), n = L.filter(function (c) { return XP.sel[c.id]; }).length;
     var byM = {}; L.forEach(function (c) { var m = c.month || ''; (byM[m] = byM[m] || []).push(c); });
     var h = '<div class="mp-ovb mp-sd" role="dialog" aria-label="Export Excel"><div class="mp-ovh"><span>' + svg('download') + ' Export Excel pemasangan materi</span><button aria-label="Tutup" data-mpx>' + svg('x') + '</button></div><div class="mp-sdb">'
-      + '<p class="small muted" style="margin:0 0 10px">Pilih materi promo yang mau di-export. Hasilnya 1 file Excel: sheet <b>Ringkasan</b> (perbandingan % per regional & branch) lalu <b>1 sheet per promo</b> berisi detail toko, status tiap materi, alasan, dan link foto.</p>'
+      + '<p class="small muted" style="margin:0 0 10px">Pilih materi promo yang mau di-export. Hasilnya 1 file Excel: sheet <b>Ringkasan</b> (perbandingan % per regional & branch) lalu <b>1 sheet per promo</b> berisi detail toko, status tiap materi, alasan, dan link foto. Promo 2027 ke atas juga berisi <b>jumlah pemasangan</b> (sheet Rekap Qty).</p>'
       + '<div class="xp-act"><button class="btn sm" data-xpall="aktif">Pilih yang aktif</button><button class="btn sm" data-xpall="semua">Pilih semua</button><button class="btn sm ghost" data-xpall="0">Kosongkan</button></div>'
       + Object.keys(byM).sort().reverse().map(function (m) {
           return '<div class="xp-m">' + esc(m ? fmtM(m) : 'Tanpa bulan') + '</div>' + byM[m].map(function (c) {
@@ -667,24 +724,50 @@
       (brs[rn] || []).sort(srt).forEach(function (bn) { line('', bn, function (p) { var g = gOf(p), b = g && g.branches.filter(function (x) { return x.name === bn; })[0]; return b && b.sc; }, 2); });
     });
     setup(ws, '5:6', 'Ringkasan');
+    /* Rekap Qty: jumlah terpasang per regional & branch, kolom = materi tiap promo (promo 2027 ke atas) */
+    var PQ = P.filter(function (p) { return needQty(p.c); });
+    if (PQ.length) {
+      var CQ = [].concat.apply([], PQ.map(function (p) { return (p.c.items || []).map(function (it) { return { p: p, it: it }; }); }));
+      var wq = wb.addWorksheet('Rekap Qty', { views: [{ state: 'frozen', ySplit: 5, xSplit: 2, showGridLines: false }] });
+      used['rekap qty'] = 1;
+      wq.columns = [{ width: 16 }, { width: 20 }].concat(CQ.map(function () { return { width: 14 }; }));
+      wq.addRow(['JUMLAH MATERI TERPASANG (QTY)']).font = { bold: true, size: 14, color: { argb: NAVY } };
+      wq.addRow(['Titik = lokasi pasang di toko, posting = unggahan online. Hanya laporan yang terpasang.   ·   Data per ' + dt]).font = { size: 9, italic: true, color: { argb: 'FF64748B' } };
+      wq.addRow([]);
+      hdr(wq.addRow(['', ''].concat(CQ.map(function (x) { return x.p.c.name; }))));
+      var hq = wq.addRow(['REGIONAL', 'BRANCH'].concat(CQ.map(function (x) { return x.it.label.toUpperCase() + ' (' + unitOf(x.it) + ')'; }))); hdr(hq); hq.height = 32;
+      var at = 3; PQ.forEach(function (p) { var n = (p.c.items || []).length; if (n > 1) wq.mergeCells(4, at, 4, at + n - 1); at += n; });
+      var lq = function (a, b, get, lvl) {
+        var row = wq.addRow([a, b].concat(CQ.map(function (x) { var sc = get(x.p); return sc ? sc.q[x.it.k] || 0 : null; })));
+        row.eachCell({ includeEmpty: true }, function (x, n) { x.border = B4; if (n > 2) { x.numFmt = '#,##0'; x.alignment = { horizontal: 'center' }; } if (lvl < 2) x.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: lvl === 0 ? 'FFDCE4EF' : 'FFEEF2F8' } }; x.font = { bold: lvl < 2, size: lvl === 0 ? 10.5 : 9.5 }; });
+      };
+      lq('NASIONAL', '', function (p) { return p.T.nat; }, 0);
+      regs.forEach(function (rn) {
+        var gOf = function (p) { return p.T.regs.filter(function (x) { return x.name === rn; })[0]; };
+        if (!PQ.some(gOf)) return;
+        lq(rn, '', function (p) { var g = gOf(p); return g && g.sc; }, 1);
+        (brs[rn] || []).forEach(function (bn) { var bOf = function (p) { var g = gOf(p), b = g && g.branches.filter(function (x) { return x.name === bn; })[0]; return b && b.sc; }; if (PQ.some(bOf)) lq('', bn, bOf, 2); });
+      });
+      setup(wq, '4:5', 'Rekap Qty');
+    }
     /* 1 sheet per promo */
     P.forEach(function (p) {
-      var c = p.c, T = p.T, IT = c.items || [], GR = T.groups, NG = GR.length, nIt = IT.length, P0 = 5 + nIt, F0 = P0 + NG + 1;
+      var c = p.c, T = p.T, IT = c.items || [], GR = T.groups, NG = GR.length, nIt = IT.length, P0 = 5 + nIt, F0 = P0 + NG + 1, QT = needQty(c) ? IT : [], Q0 = F0 + nIt;      // Q0 = kolom qty pertama
       var d = wb.addWorksheet(sheetName(c.name, used), { views: [{ state: 'frozen', ySplit: 6, xSplit: 4, showGridLines: false }] });
-      d.columns = [{ width: 9 }, { width: 14 }, { width: 8 }, { width: 30 }].concat(IT.map(function () { return { width: 17 }; })).concat(GR.map(function () { return { width: 8 }; })).concat([{ width: 8 }]).concat(IT.map(function () { return { width: 11 }; }));
+      d.columns = [{ width: 9 }, { width: 14 }, { width: 8 }, { width: 30 }].concat(IT.map(function () { return { width: 17 }; })).concat(GR.map(function () { return { width: 8 }; })).concat([{ width: 8 }]).concat(IT.map(function () { return { width: 11 }; })).concat(QT.map(function () { return { width: 11 }; }));
       d.addRow([c.name + ' · ' + fmtM(c.month) + (c.deadline ? ' · batas lapor ' + fmtD(c.deadline) : '')]).font = { bold: true, size: 13, color: { argb: NAVY } };
       d.addRow(['Nasional ACH ' + pct(ratio(T.nat.all)) + ' · ' + T.nat.lapor + '/' + T.nat.n + ' toko lapor · ' + T.nat.full + ' toko 100%.   Hijau = terpasang · kuning = tidak pasang dengan alasan · merah = belum lapor.   ·   ' + dt]).font = { size: 9, italic: true, color: { argb: 'FF64748B' } };
       d.addRow([]);
-      hdr(d.addRow(['', '', '', ''].concat(IT.map(function (x) { return String(x.grp).toUpperCase(); })).concat(GR.map(function () { return '%'; })).concat(['%']).concat(IT.map(function () { return 'BUKTI'; }))));
-      var r2 = d.addRow(['REG', 'BRANCH', 'SITE', 'NAMA TOKO'].concat(IT.map(function (x) { return x.label.toUpperCase() + (x.scope ? ' (khusus ' + x.scope + ')' : ''); })).concat(GR.map(function (g) { return g.toUpperCase(); })).concat(['ACH']).concat(IT.map(function (x) { return x.label; }))); hdr(r2); r2.height = 32;
+      hdr(d.addRow(['', '', '', ''].concat(IT.map(function (x) { return String(x.grp).toUpperCase(); })).concat(GR.map(function () { return '%'; })).concat(['%']).concat(IT.map(function () { return 'BUKTI'; })).concat(QT.map(function (x) { return 'QTY (' + unitOf(x) + ')'; }))));
+      var r2 = d.addRow(['REG', 'BRANCH', 'SITE', 'NAMA TOKO'].concat(IT.map(function (x) { return x.label.toUpperCase() + (x.scope ? ' (khusus ' + x.scope + ')' : ''); })).concat(GR.map(function (g) { return g.toUpperCase(); })).concat(['ACH']).concat(IT.map(function (x) { return x.label; })).concat(QT.map(function (x) { return x.label; }))); hdr(r2); r2.height = 32;
       d.addRow([]);
       T.regs.forEach(function (G) {
         G.branches.forEach(function (B) {
           B.stores.forEach(function (st) {
             var vals = [G.name, B.name, st.code, st.name].concat(IT.map(function (it) { if (!inScope(it, st.st)) return 'Tidak wajib'; var r = st.map[it.k]; return !r ? 'Belum lapor' : r.status === 'ok' ? 'Terpasang' + (r.at ? ' · ' + fmtT(r.at) : '') : 'Tidak pasang: ' + r.reason + (r.note ? ' (' + r.note + ')' : ''); }));
-            var row = d.addRow(vals.concat(GR.map(function () { return null; })).concat([null]).concat(IT.map(function () { return ''; })));
+            var row = d.addRow(vals.concat(GR.map(function () { return null; })).concat([null]).concat(IT.map(function () { return ''; })).concat(QT.map(function (it) { return st.sc.q[it.k] || null; })));
             row.font = { size: 9 };
-            row.eachCell({ includeEmpty: true }, function (x, n) { x.border = B4; x.alignment = { vertical: 'middle', wrapText: n > 4 && n <= 4 + nIt, horizontal: n === 3 || (n > 4 && n <= 4 + nIt) ? 'center' : 'left' }; });
+            row.eachCell({ includeEmpty: true }, function (x, n) { x.border = B4; x.alignment = { vertical: 'middle', wrapText: n > 4 && n <= 4 + nIt, horizontal: n === 3 || (n > 4 && n <= 4 + nIt) || n >= Q0 ? 'center' : 'left' }; });
             IT.forEach(function (it, j) {
               var r = st.map[it.k], x = row.getCell(5 + j);
               if (!inScope(it, st.st)) { x.font = { size: 8.5, color: { argb: 'FF94A3B8' } }; return; }
@@ -697,7 +780,12 @@
           });
         });
       });
-      d.autoFilter = { from: { row: 5, column: 1 }, to: { row: 5, column: F0 + nIt - 1 } };
+      if (QT.length) {                                 // baris 3: total qty, ikut berubah saat difilter
+        var r3 = d.getRow(3), last = d.lastRow.number; r3.getCell(Q0 - 1).value = 'TOTAL';
+        QT.forEach(function (it, j) { var x = r3.getCell(Q0 + j), L = x.address.replace(/\d+/g, ''); x.value = { formula: 'SUBTOTAL(9,' + L + '7:' + L + last + ')', result: T.nat.q[it.k] || 0 }; x.numFmt = '#,##0'; });
+        r3.eachCell(function (x) { x.font = { bold: true, size: 10.5, color: { argb: NAVY } }; x.alignment = { horizontal: 'center' }; });
+      }
+      d.autoFilter = { from: { row: 5, column: 1 }, to: { row: 5, column: F0 + nIt + QT.length - 1 } };
       setup(d, '4:5', c.name);
     });
     var buf = await wb.xlsx.writeBuffer(), fn = 'Monitoring_Materi_' + (P.length === 1 ? P[0].c.name.replace(/[^\w]+/g, '_').slice(0, 40) : P.length + '_promo') + '_' + today() + '.xlsx';
@@ -716,7 +804,7 @@
   function campOrder() { return camps().slice().sort(function (a, b) { return (b.aktif ? 1 : 0) - (a.aktif ? 1 : 0) || String(b.month || '').localeCompare(String(a.month || '')) || String(a.name).localeCompare(String(b.name)); }); }
   var LV = [['nat', 'Nasional', 'Nasional + Regional + Branch'], ['reg', 'Regional', 'Regional terpilih + Branch'], ['branch', 'Branch', 'Branch terpilih + Toko']];
   function sumSc(list, GR) {
-    var t = { g: {}, all: [0, 0], n: 0, lapor: 0, full: 0 }; GR.forEach(function (g) { t.g[g] = [0, 0]; });
+    var t = { g: {}, all: [0, 0], n: 0, lapor: 0, full: 0, q: {} }; GR.forEach(function (g) { t.g[g] = [0, 0]; });
     list.forEach(function (s) { GR.forEach(function (g) { t.g[g][0] += s.g[g][0]; t.g[g][1] += s.g[g][1]; }); t.all[0] += s.all[0]; t.all[1] += s.all[1]; t.n += s.n; t.lapor += s.lapor; t.full += s.full; });
     return t;
   }
