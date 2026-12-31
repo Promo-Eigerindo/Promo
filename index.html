@@ -216,7 +216,7 @@ table.gt{border-collapse:separate;border-spacing:0;font-size:11px;width:100%;min
 @media (min-width:960px){.ktiles{grid-template-columns:repeat(4,minmax(0,1fr))}.kt b{font-size:28px}}
 </style>
 <link rel="stylesheet" href="ppt.css?v=56">
-<link rel="stylesheet" href="modern.css?v=41">
+<link rel="stylesheet" href="modern.css?v=42">
 </head>
 <body class="locked">
 
@@ -271,7 +271,7 @@ table.gt{border-collapse:separate;border-spacing:0;font-size:11px;width:100%;min
 <script src="config.js"></script>
 <script src="icons.js?v=50"></script>
 <script src="slide.js?v=19"></script>
-<script src="matpom.js?v=57"></script>
+<script src="matpom.js?v=58"></script>
 <script src="talk.js?v=50"></script>
 <script src="memo.js?v=43"></script>
 <script src="shot.js?v=49"></script>
@@ -565,9 +565,18 @@ var SNAV = [['home', 'Beranda', 'home'], ['jalan', 'Promo hari ini', 'zap'], ['k
    Untuk mengaktifkan lagi menu untuk toko/HO nanti, cukup tambahkan nama view-nya di sini. --- */
 var ROLE_VIEWS = { site: ['materi', 'monitor'], ho: ['materi', 'monitor'], admin: null };
 function myRole() { return App.admin ? 'admin' : App.ho ? 'ho' : 'site'; }
-function allowView(v) { var a = ROLE_VIEWS[myRole()]; return !a || a.indexOf(v) >= 0; }
+/* admin: di halaman ini tampilannya sama dengan toko (2 menu); menu lengkap dibuka lewat tombol, diingat per perangkat */
+var FULL = false; try { FULL = localStorage.getItem('promo_full') === '1'; } catch (e) {}
+function roleViews() { return App.admin && !FULL ? ROLE_VIEWS.ho : ROLE_VIEWS[myRole()]; }
+function setFull(on) { FULL = !!on; try { localStorage.setItem('promo_full', on ? '1' : '0'); } catch (e) {} go(on ? 'home' : 'materi'); }
+document.addEventListener('click', function (e) { var t = e.target.closest && e.target.closest('[data-full]'); if (t) setFull(t.dataset.full === '1'); });
+function admBar() {
+  if (!App.admin) return '';
+  return '<div class="admbar"><span><b>Mode admin</b>' + (FULL ? 'Menu lengkap sedang dibuka. Toko dan HO hanya melihat 2 menu.' : 'Tampilan ini sama dengan yang dilihat HO: 2 menu saja.') + '</span><button class="btn sm" data-full="' + (FULL ? 0 : 1) + '">' + (FULL ? 'Kembali ke 2 menu' : 'Buka menu lengkap') + '</button><a class="btn sm" href="admin.html">Halaman admin</a></div>';
+}
+function allowView(v) { var a = roleViews(); return !a || a.indexOf(v) >= 0; }
 function navFor(list) { return list.filter(function (n) { return allowView(n[0]); }); }
-function homeView() { var a = ROLE_VIEWS[myRole()]; return !a ? 'home' : (a.indexOf('materi') >= 0 ? 'materi' : (a[0] || 'materi')); }
+function homeView() { var a = roleViews(); return !a ? 'home' : (a.indexOf('materi') >= 0 ? 'materi' : (a[0] || 'materi')); }
 function go(v, extra) {
   if (!allowView(v)) v = homeView();
   App.view = v; if (extra) Object.assign(App, extra); pingSoon();
@@ -628,7 +637,12 @@ window.addEventListener('popstate', function () { var o = $('#ov'); if (o) { o.r
 function renderChrome() {
   var memoN = window.AR ? AR.newCount() : 0, live = liveSites().length, infoN = infoCount();
   var fullNav = SNAV.concat(App.ho || App.admin ? [['toko', 'Kelola toko', 'store']] : []);
-  $('#bnav').innerHTML = (App.admin ? NAV : navFor(fullNav)).map(function (n) {
+  var two = !!roleViews(), need = window.MP && MP.need || 0;
+  document.body.classList.toggle('two', two);
+  if (two) $('#bnav').innerHTML = navFor(fullNav).map(function (n) {
+    return '<button data-go="' + n[0] + '" class="' + (App.view === n[0] ? 'on' : '') + '"' + (App.view === n[0] ? ' aria-current="page"' : '') + '>' + svg(n[2]) + '<span>' + (n[0] === 'monitor' ? 'Monitoring' : n[1]) + '</span>' + (n[0] === 'materi' ? '<i class="nb" data-mpneed' + (need ? '' : ' hidden') + '>' + need + '</i>' : '') + '</button>';
+  }).join('');
+  else $('#bnav').innerHTML = NAV.map(function (n) {
     if (n[0] === 'jalan') return '<button class="fab' + (App.view === 'jalan' ? ' on' : '') + '" data-go="jalan"><span class="d">' + svg('zap') + '</span><span>' + n[1] + '</span></button>';
     var b = n[0] === 'info' && infoN ? '<span class="bd">' + infoN + '</span>' : '';
     return '<button data-go="' + n[0] + '" class="' + (App.view === n[0] ? 'on' : '') + '">' + svg(n[2]) + '<span>' + n[1] + '</span>' + b + '</button>';
@@ -640,13 +654,13 @@ function renderChrome() {
   $('#sfoot').innerHTML = App.ho
     ? 'Masuk sebagai<b><span class="admtag ho">HO</span>' + esc(App.site.name) + '</b><button class="btn sm block" id="sOut">Keluar</button>'
     : App.admin
-    ? 'Masuk sebagai<b><span class="admtag">ADMIN</span>' + esc(App.site.name) + '</b><a class="btn sm block" href="admin.html" style="display:block;text-align:center;text-decoration:none;margin-top:10px">Buka halaman admin</a><button class="btn sm block" id="sOut">Keluar</button>'
+    ? 'Masuk sebagai<b><span class="admtag">ADMIN</span>' + esc(App.site.name) + '</b><a class="btn sm block" href="admin.html" style="display:block;text-align:center;text-decoration:none;margin-top:10px">Buka halaman admin</a><button class="btn sm block" data-full="' + (FULL ? 0 : 1) + '">' + (FULL ? 'Kembali ke 2 menu' : 'Buka menu lengkap') + '</button><button class="btn sm block" id="sOut">Keluar</button>'
     : 'Masuk sebagai<b>' + esc(App.site.code) + (App.site.name ? ' · ' + esc(App.site.name) : '') + '</b><button class="btn sm block" id="sOut">Keluar</button>';
   $('#sfoot').innerHTML += '<div class="credit">Website ini dikelola oleh<br><b>Fany Dzikri Hakim</b></div>';
   var TT = { home: 'Beranda', jalan: 'Promo hari ini', kalender: 'Kalender promo', semua: 'Semua promo', memo: 'Arsip memo', materi: 'Materi promo', monitor: 'Monitoring materi', info: 'Info tambahan', artikel: 'Check artikel promo', cek: 'Cek stok promo', akun: 'Siapa online', toko: 'Kelola toko' };
-  $('#tbTitle').innerHTML = esc(TT[App.view] || 'Beranda') + '<small>' + (App.ho ? 'HO · ' + esc(App.site.name || '') : App.admin ? 'ADMIN · ' + esc(App.site.name || '') : esc(App.site.code + ' · ' + (App.site.name || ''))) + (App.month ? ' · Juknis ' + fmtMonth(App.month) : '') + '</small>';
+  $('#tbTitle').innerHTML = esc(TT[App.view] || 'Beranda') + '<small>' + (App.ho ? 'HO · ' + esc(App.site.name || '') : App.admin ? 'ADMIN · ' + esc(App.site.name || '') : esc(App.site.code + ' · ' + (App.site.name || ''))) + (App.month && !two ? ' · Juknis ' + fmtMonth(App.month) : '') + '</small>';
   var onl = live + liveHO().length + (App.online || []).filter(function (o) { return o.kind === 'admin' && o.ago < 180 && !(App.admin && o.name === App.site.name); }).length;
-  $('#tbOnline').innerHTML = '<span class="dot"></span>' + onl + ' online';
+  $('#tbOnline').innerHTML = '<span class="dot"></span>' + onl + '<span class="ot"> online</span>';
   $('#tbOut').innerHTML = svg('out'); $('#tbShot').innerHTML = svg('camera'); $('#tbLink').innerHTML = svg('link'); if (!$('#tbBell').innerHTML) $('#tbBell').innerHTML = svg('bell');
 }
 
@@ -827,7 +841,8 @@ function ugStrip(list) {
 document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-talk]'); if (!b) return; e.stopPropagation(); openPromo(b.dataset.talk); setTimeout(function () { var t = document.querySelector('#ov .st-wrap'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120); }, true);
 document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-talkslide]'); if (!b) return; e.stopPropagation(); var I = ((App.data.bulan[App.month] || {}).info || []); for (var k = 0; k < I.length; k++) if (I[k].title === b.dataset.talkslide) { openInfo(k); break; } }, true);
 document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-totalk]'); if (!b) return; var t = document.querySelector('#ov .st-wrap'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-function vHome() {
+function vHome() { return (FULL ? admBar() : '') + vHome0(); }
+function vHome0() {
   var list = monthPromos(), S = split(list), memos = monthMemos(), B = App.data.bulan[App.month] || {}, live = liveSites().length;
   var ms = App.data.months, m = App.month, mi = m ? +m.slice(5) - 1 : 0, n = m ? dimOf(m) : 30, yr = m ? m.slice(0, 4) : '';
   var per = m ? '1 – ' + n + ' ' + MONL[mi].toUpperCase() + ' ' + yr : '–';
@@ -966,12 +981,12 @@ function vMateri() {
   var m = App.month, L = (App.data.materi || []), B = App.data.bulan[m] || {}, td = String(App.today || '').slice(0, 7);
   // kartu besar: link yang dikunci admin → link untuk tanggal hari ini → link bulan juknis → link pertama
   var pin = L.filter(function (x) { return x.utama; })[0], cur = pin || (td && materiOf(td)) || materiOf(m) || L[0] || null;
-  var h = '<section class="sheet">' + head('Materi promo', 'Desain, KV, video & file promo untuk toko');
+  var site = !App.admin && !App.ho, slim = site || window.innerWidth <= 640, h = '<section class="sheet">' + (site ? '<div data-mphero></div>' : head('Materi promo', 'Desain, KV, video & file promo untuk toko'));
   if (cur) {
-    h += '<a class="mt-hero" href="' + esc(cur.url) + '" target="_blank" rel="noopener"><span class="mt-glow"></span>'
-      + '<span class="mt-ic">' + svg('folder') + '</span><span class="mt-tx"><small>' + esc(mLabel(cur.key)) + (!pin && cur.key === td.slice(0, 4) ? ' · berlaku untuk ' + fmtMonth(td) : '') + '</small>'
+    h += '<a class="mt-hero' + (slim ? ' slim' : '') + '" href="' + esc(cur.url) + '" target="_blank" rel="noopener"><span class="mt-glow"></span>'
+      + '<span class="mt-ic">' + svg('folder') + '</span><span class="mt-tx"><small>' + esc(mLabel(cur.key)) + (!slim && !pin && cur.key === td.slice(0, 4) ? ' · berlaku untuk ' + fmtMonth(td) : '') + '</small>'
       + '<b>' + esc(cur.label || 'Folder materi promo') + '</b>' + (cur.note ? '<p>' + esc(cur.note) + '</p>' : '<p>Semua desain, KV, video & file promo ada di folder ini.</p>')
-      + '<span class="mt-k">' + esc(driveKind(cur.url)) + '</span></span><span class="mt-go">Buka materi ' + svg('ext') + '</span></a>';
+      + '<span class="mt-k">' + esc(driveKind(cur.url)) + '</span></span><span class="mt-go">' + (slim ? 'Buka ' : 'Buka materi ') + svg('ext') + '</span></a>';
   } else h += '<div class="empty">Link materi untuk ' + fmtMonth(m) + ' belum diisi admin.</div>';
   var MPC = (App.data.matpom || []).filter(function (c) { return c.aktif; });
   if (!App.admin && !App.ho) h += '<div data-mpstore></div>';
@@ -990,10 +1005,10 @@ function vMateri() {
     if (B.fileJuknis) h += '<a class="mt-card" href="' + esc(B.fileJuknis) + '" target="_blank" rel="noopener"><span class="mt-ci r">' + svg('file') + '</span><span class="mt-ct"><b>File juknis ' + fmtMonth(m) + '</b><small>' + esc(B.title || 'PDF / PPT juknis') + '</small></span><span class="go">' + svg('ext') + '</span></a>';
     h += oth.map(function (x) { return '<a class="mt-card" href="' + esc(x.url) + '" target="_blank" rel="noopener"><span class="mt-ci o">' + svg('folder') + '</span><span class="mt-ct"><b>' + esc(mLabel(x.key)) + (x.label ? ' · ' + esc(x.label) : '') + '</b><small>' + esc(x.note || driveKind(x.url)) + '</small></span><span class="go">' + svg('ext') + '</span></a>'; }).join('') + '</div>';
   }
-  return h + '</section>';
+  return h + (FULL ? '' : admBar()) + '</section>';
 }
 function vMonitor() {
-  return '<section class="sheet">' + head('Monitoring materi', 'Persentase pemasangan materi promo per toko, branch & regional') + '<section class="panel mp-p0"><div data-mpmon></div></section></section>';
+  return '<section class="sheet">' + head('Monitoring materi', 'Lihat promo mana yang sudah dan belum dipasang') + '<section class="panel mp-p0"><div data-mpmon></div></section></section>';
 }
 function vInfo() {
   var B = App.data.bulan[App.month] || {}, INF = B.info || [], XN = { tier: 'Detail tiering', eksekusi: 'Teknis eksekusi', steps: 'Alur langkah' };
